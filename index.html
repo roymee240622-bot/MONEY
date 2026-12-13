@@ -14,6 +14,39 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <style>
+/* ปิดไฮไลต์และการค้างสถานะเวลากด/เลื่อนบนหน้าจอสัมผัส */
+* {
+  -webkit-tap-highlight-color: transparent !important;
+  -webkit-touch-callout: none;
+}
+
+*:focus,
+*:focus-visible,
+*:active {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .status-pill:hover,
+  .btn-header:hover,
+  .nav-tab:hover,
+  .summary-clickable:hover,
+  .chip-btn:hover,
+  .sticker-option:hover,
+  .btn-primary:hover,
+  .btn-ghost:hover,
+  .btn-danger-ghost:hover,
+  .icon-btn:hover,
+  .legend-item:hover,
+  .dash-row:hover,
+  .tx-account-link:hover {
+    background: inherit;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+}
+
 :root {
   --bank-navy: #002b7a;
   --bank-blue: #0033a0;
@@ -2456,8 +2489,7 @@ code {
   }
 
   function loadLocal() {
-    const savedGasUrl = localStorage.getItem(STORAGE_KEYS.GAS_URL);
-    state.gasUrl = savedGasUrl !== null ? savedGasUrl : DEFAULT_GAS_URL;
+    state.gasUrl = DEFAULT_GAS_URL;
     state.theme = localStorage.getItem(STORAGE_KEYS.THEME) || "light";
     state.hideAmounts = localStorage.getItem(STORAGE_KEYS.HIDE_AMOUNTS) === "1";
     try { state.quotes = JSON.parse(localStorage.getItem(STORAGE_KEYS.QUOTES) || "null"); } catch { state.quotes = null; }
