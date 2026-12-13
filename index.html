@@ -1835,6 +1835,8 @@ code {
 (() => {
   "use strict";
 
+  const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbx68S2kHaue5p7pvbU4Skdbf8TCc_6rCDw6MIDD9SyvroezugMsJXuIcoAVHdI4ehqY7w/exec";
+
   const STORAGE_KEYS = {
     GOALS: "saving_app_goals_v1",
     TXS: "saving_app_txs_v1",
@@ -2134,12 +2136,15 @@ code {
   }
 
   function loadLocal() {
-    state.gasUrl = localStorage.getItem(STORAGE_KEYS.GAS_URL) || "";
+    const savedGasUrl = localStorage.getItem(STORAGE_KEYS.GAS_URL);
+    state.gasUrl = savedGasUrl !== null ? savedGasUrl : DEFAULT_GAS_URL;
     state.theme = localStorage.getItem(STORAGE_KEYS.THEME) || "light";
 
     const initialized = localStorage.getItem(STORAGE_KEYS.INITIALIZED);
     if (!initialized) {
-      loadDemoData(false);
+      if (!state.gasUrl) {
+        loadDemoData(false);
+      }
       saveLocal();
     } else {
       try {
