@@ -1914,7 +1914,7 @@ code {
             <input id="goalTickerInput" type="text" maxlength="10" autocapitalize="characters" placeholder="เช่น AAPL, NVDA, VOO" />
           </div>
           <div class="form-group" id="goalInitialSharesGroup">
-            <label for="goalInitialSharesInput">จำนวนหุ้นตั้งต้น</label>
+            <label for="goalInitialSharesInput" id="goalSharesLabel">จำนวนหุ้นตั้งต้น</label>
             <input id="goalInitialSharesInput" type="number" min="0" step="any" value="0" />
           </div>
         </div>
@@ -1989,7 +1989,7 @@ code {
           </p>
           <div class="form-group">
             <label for="gasUrlInput">Google Apps Script Web App URL</label>
-            <input id="gasUrlInput" type="url" https://script.google.com/macros/s/AKfycbxWier-RVx91LWaoDsYQHMURxldn9ue7nHKTi6X7V3kfHYvh1oSCSPFKbeaSyxEwjm1AA/exec" />
+            <input id="gasUrlInput" type="url"https://script.google.com/macros/s/AKfycbzgEZh7sOLKaOmVxE8E8OZBavlRwWJcjgseT_d9SS1Tdjs7dOOUI5C9Pm07rvKV_CNhPw/exec" />
           </div>
           <div class="btn-row">
             <button id="saveGasUrlBtn" class="btn btn-primary" type="button">บันทึกและทดสอบเชื่อมต่อ</button>
@@ -2138,7 +2138,9 @@ code {
     currentPage: "dashboard",
     focusedGoalId: null,
     detailGoalId: null,
-    quotes: null
+    quotes: null,
+    quoteError: "",
+    quoteLoading: false
   };
 
   const $ = (id) => document.getElementById(id);
@@ -2387,7 +2389,7 @@ code {
            <span>ต้นทุน ${formatBaht(p.cost)}</span>
            <span class="stock-pl ${cls(p.pl)}">${p.pl >= 0 ? "กำไร" : "ขาดทุน"} ${fmtSigned(p.pl)} (${sign(p.pct)}${Math.abs(p.pct).toFixed(2)}%)</span>
          </div>`
-      : `<div class="stock-row"><span>ต้นทุน ${formatBaht(g.currentAmount)}</span><span>${state.gasUrl ? "กำลังโหลดราคา..." : "ต้องเชื่อม Google Sheets เพื่อดึงราคา"}</span></div>`;
+      : `<div class="stock-row"><span>ต้นทุน ${formatBaht(g.currentAmount)}</span><span>${!state.gasUrl ? "ต้องเชื่อม Google Sheets เพื่อดึงราคา" : state.quoteError ? `<span class="pl-down">โหลดราคาไม่สำเร็จ: ${escapeHtml(state.quoteError)}</span> <a href="#" data-retry-quotes style="color:var(--primary)">ลองใหม่</a>` : state.quoteLoading ? "กำลังโหลดราคา..." : `<a href="#" data-retry-quotes style="color:var(--primary)">ดึงราคา</a>`}</span></div>`;
     const asOf = q && q.at ? `<div class="stock-asof">ราคา ณ ${new Date(q.at).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })} • 1 USD = ${q.fx.toFixed(2)} บาท</div>` : "";
     return `<div class="stock-box">
       <div class="stock-row"><span><span class="stock-tick">${escapeHtml(String(g.ticker).toUpperCase())}</span> • ${fmtShares(g.shares)} หุ้น${priceTxt}</span></div>
@@ -2399,20 +2401,48 @@ code {
     if (!state.gasUrl) return;
     const tickers = [...new Set(state.goals.filter(isStock).map((g) => String(g.ticker).toUpperCase()))];
     if (tickers.length === 0) return;
+    state.quoteLoading = true;
+    state.quoteError = "";
     try {
       const sep = state.gasUrl.includes("?") ? "&" : "?";
-      const res = await fetch(`${state.gasUrl}${sep}action=getQuotes&tickers=${encodeURIComponent(tickers.join(","))}&t=${Date.now()}`);
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 20000);
+      let res;
+      try {
+        res = await fetch(`${state.gasUrl}${sep}action=getQuotes&tickers=${encodeURIComponent(tickers.join(","))}&t=${Date.now()}`, { signal: ctrl.signal });
+      } finally {
+        clearTimeout(timer);
+      }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      if (!data.ok || !data.fx) throw new Error(data.error || "no quote");
+      if (!data.ok) {
+        throw new Error(/Unknown GET/i.test(data.error || "")
+          ? "Apps Script ยังเป็นเวอร์ชันเก่า (ต้อง Deploy > Manage deployments > New version)"
+          : (data.error || "ตอบกลับผิดปกติ"));
+      }
+      // อัตราแลกเปลี่ยนสำรอง ถ้า Yahoo ไม่ส่ง THB=X มา
+      if (!data.fx) {
+        try {
+          const r = await fetch("https://open.er-api.com/v6/latest/USD");
+          const j = await r.json();
+          if (j && j.rates && j.rates.THB) data.fx = Number(j.rates.THB);
+        } catch {}
+      }
+      if (!data.fx) throw new Error("ดึงอัตราแลกเปลี่ยน USD/THB ไม่ได้");
+      const missing = tickers.filter((t) => !data.quotes || !data.quotes[t]);
+      if (missing.length === tickers.length) throw new Error(`ไม่พบราคา ${missing.join(", ")} (เช็ค ticker หรือ Yahoo บล็อกชั่วคราว)`);
       state.quotes = data;
+      state.quoteError = "";
       try { localStorage.setItem(STORAGE_KEYS.QUOTES, JSON.stringify(data)); } catch {}
+    } catch (err) {
+      console.error("Quote error:", err);
+      state.quoteError = err.name === "AbortError" ? "หมดเวลา (เกิน 20 วินาที)" : (err.message || "ไม่ทราบสาเหตุ");
+    } finally {
+      state.quoteLoading = false;
       renderAll();
       if (state.detailGoalId && !$("accountDetailModal").classList.contains("hidden")) {
         openAccountDetailModal(state.detailGoalId);
       }
-    } catch (err) {
-      console.error("Quote error:", err);
     }
   }
 
@@ -2640,14 +2670,6 @@ code {
           amount: Number(t.amount) || 0,
           shares: Number(t.shares) || 0
         }));
-        // คำนวณจำนวนหุ้นจากรายการซื้อ/ขาย (ชีตไม่ได้อัปเดตคอลัมน์ shares ของบัญชีให้เอง)
-        state.goals.forEach((g) => {
-          if (!g.ticker) return;
-          const gtx = state.transactions.filter((t) => t.goalId === g.id && t.shares > 0);
-          if (gtx.length === 0) return;
-          const sum = gtx.reduce((a, t) => a + (t.type === "deposit" ? t.shares : -t.shares), 0);
-          g.shares = Math.max(0, Math.round(sum * 1e6) / 1e6);
-        });
         saveLocal();
         renderAll();
         if (!silent) showToast("ดึงข้อมูลล่าสุดจาก Google Sheets เรียบร้อย");
@@ -2709,7 +2731,7 @@ code {
     }
   }
 
-  function updateGoal(id, { name, icon, color, targetAmount, deadline, ticker }) {
+  function updateGoal(id, { name, icon, color, targetAmount, deadline, ticker, initialShares }) {
     const goal = state.goals.find((g) => g.id === id);
     if (!goal) return;
 
@@ -2719,6 +2741,7 @@ code {
     goal.targetAmount = parseTargetAmount(targetAmount);
     goal.deadline = deadline || "";
     goal.ticker = String(ticker || "").trim().toUpperCase();
+    if (goal.ticker) goal.shares = Math.max(0, Number(initialShares) || 0);
 
     saveLocal();
     renderAll();
@@ -3507,6 +3530,7 @@ code {
     $("goalInitialInput").value = "0";
     $("goalTickerInput").value = "";
     $("goalInitialSharesInput").value = "0";
+    $("goalSharesLabel").textContent = "จำนวนหุ้นตั้งต้น";
     $("goalInitialSharesGroup").classList.remove("hidden");
     $("goalInitialGroup").classList.remove("hidden");
     renderGoalStickerPicker("lotus", "#0033a0");
@@ -3527,7 +3551,9 @@ code {
     $("goalDeadlineInput").value = goal.deadline || "";
     $("goalInitialGroup").classList.add("hidden");
     $("goalTickerInput").value = goal.ticker || "";
-    $("goalInitialSharesGroup").classList.add("hidden");
+    $("goalSharesLabel").textContent = "จำนวนหุ้นที่ถืออยู่";
+    $("goalInitialSharesInput").value = goal.shares || 0;
+    $("goalInitialSharesGroup").classList.remove("hidden");
     renderGoalStickerPicker(goal.icon, colorSel.value);
     openModal("goalModal");
   }
@@ -3698,6 +3724,13 @@ code {
         $("quickAmountInput").value = "";
         $("quickNoteInput").value = "";
       }
+    });
+
+    document.addEventListener("click", (e) => {
+      const r = e.target.closest("[data-retry-quotes]");
+      if (!r) return;
+      e.preventDefault();
+      fetchQuotes();
     });
 
     // Goal cards events
