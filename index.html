@@ -1457,7 +1457,67 @@ code {
     padding-bottom: env(safe-area-inset-bottom);
   }
 }
+/* ===== Mobile fixes ===== */
+.card, .goal-card, .summary-card, .chart-card, .dash-row,
+.main-content > *, .charts-grid > *, .dashboard-lists-grid > *,
+.goals-grid > *, .quick-form > *, .form-row-2 > * { min-width: 0; }
 
+.summary-value, .goal-name, .dash-row-title, .legend-name { overflow-wrap: anywhere; }
+
+@media (max-width: 768px) {
+  /* Header: แบ่งเป็น 2 แถว ไม่ล้น */
+  .bank-header-inner { flex-direction: column; align-items: stretch; gap: 8px; }
+  .topbar-brand { min-width: 0; }
+  .brand-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar-actions { flex-wrap: nowrap; justify-content: space-between; gap: 6px; }
+  .status-pill { min-width: 0; flex: 1; max-width: 200px; }
+  #syncText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .btn-header { padding: 7px 10px; }
+
+  /* แท็บล่าง: ข้อความไม่ล้น */
+  .nav-tab { font-size: 0.68rem; padding: 8px 2px 7px; text-align: center; line-height: 1.25; white-space: normal; }
+
+  .card { padding: 14px; }
+  .summary-value { font-size: 1.3rem; }
+  .goal-amounts { flex-wrap: wrap; }
+  .legend-item { flex-wrap: wrap; }
+  .legend-val { white-space: normal; }
+  .allocation-layout { align-items: stretch; }
+  .donut-wrap { align-self: center; }
+  .chart-svg { height: auto; }
+
+  /* ตัวกรองประวัติ: เต็มความกว้าง */
+  .history-filters { width: 100%; display: grid; grid-template-columns: 1fr; }
+  .history-filters select { width: 100%; min-width: 0; }
+  .section-header { align-items: stretch; }
+}
+
+/* ===== ตารางประวัติ → การ์ด ไม่ต้องเลื่อนซ้ายขวา ===== */
+@media (max-width: 768px) {
+  .table-wrapper { overflow-x: visible; }
+  .tx-table, .tx-table tbody { display: block; width: 100%; }
+  .tx-table thead { display: none; }
+  .tx-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 10px;
+    padding: 12px;
+    margin-bottom: 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+  }
+  .tx-table td { display: block; padding: 0; border: none; min-width: 0; }
+  .tx-table td:nth-child(1) { grid-column: 1; grid-row: 1; font-size: 0.78rem; color: var(--text-muted); }
+  .tx-table td:nth-child(3) { grid-column: 2; grid-row: 1; justify-self: end; }
+  .tx-table td:nth-child(2) { grid-column: 1; grid-row: 2; }
+  .tx-table td:nth-child(6) { grid-column: 2; grid-row: 2; justify-self: end; }
+  .tx-table td:nth-child(4) { grid-column: 1; grid-row: 3; font-size: 0.8rem; color: var(--text-muted); overflow-wrap: anywhere; }
+  .tx-table td:nth-child(5) { grid-column: 2; grid-row: 3; text-align: right !important; font-size: 0.95rem; }
+  .tx-account-link { max-width: 100%; text-align: left; }
+  .tx-account-link span:last-child { overflow-wrap: anywhere; }
+}
+    
   </style>
 </head>
 <body>
@@ -2888,9 +2948,9 @@ code {
 
     const maxVal = Math.max(1000, ...months.map((m) => Math.max(m.deposit, m.withdraw)));
 
-    const width = 560;
+    const width = Math.max(280, container.clientWidth || 560);
     const height = 230;
-    const padL = 58;
+    const padL = width < 420 ? 46 : 58;
     const padR = 14;
     const padT = 18;
     const padB = 32;
@@ -2930,7 +2990,7 @@ code {
       .join("");
 
     container.innerHTML = `
-      <svg class="chart-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">
+      <svg class="chart-svg" viewBox="0 0 ${width} ${height}">
         ${gridLines}
         ${bars}
       </svg>
@@ -3619,6 +3679,11 @@ code {
     bindEvents();
     renderAll();
     switchPage("dashboard");
+        let rzT;
+    window.addEventListener("resize", () => {
+      clearTimeout(rzT);
+      rzT = setTimeout(() => { if (state.currentPage === "dashboard") renderMonthlyChart(); }, 150);
+    });
 
     if (state.gasUrl) {
       syncFromSheet({ silent: true });
