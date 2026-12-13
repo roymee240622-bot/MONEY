@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบบริหารเงินออมส่วนบุคคล</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Corporate Banking Header -->
+  <header class="bank-header">
+    <div class="bank-header-inner">
+      <div class="topbar-brand">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L3 7v2h18V7l-9-5z" />
+            <path d="M5 11v7M9 11v7M15 11v7M19 11v7" />
+            <path d="M3 20h18" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">ระบบบริหารเงินออมส่วนบุคคล</h1>
+          <p class="brand-subtitle">บันทึกรายการออมเงิน • ติดตามเป้าหมาย • เชื่อมต่อ Google Sheets</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="syncStatusBtn" class="status-pill" type="button" title="คลิกเพื่อตั้งค่าการเชื่อมต่อ Google Sheets">
+          <span class="status-dot" id="syncDot"></span>
+          <span id="syncText">โหมดในเครื่อง</span>
+        </button>
+
+        <button id="syncNowBtn" class="btn btn-header" type="button" title="ซิงค์ข้อมูลกับ Google Sheets">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 2v6h-6" />
+            <path d="M3 12a9 9 0 0 1 15-6.7L21 8" />
+            <path d="M3 22v-6h6" />
+            <path d="M21 12a9 9 0 0 1-15 6.7L3 16" />
+          </svg>
+          <span class="hide-sm">ซิงค์ข้อมูล</span>
+        </button>
+
+        <button id="themeToggleBtn" class="btn btn-header btn-icon" type="button" aria-label="สลับโหมดสี" title="สลับโหมดสว่าง / มืด">
+          <span id="themeIcon"></span>
+        </button>
+
+        <button id="settingsBtn" class="btn btn-header btn-icon" type="button" aria-label="ตั้งค่าระบบ" title="ตั้งค่า Google Sheets และสำรองข้อมูล">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- 3-Page Navigation Tabs -->
+    <nav class="bank-nav" aria-label="เมนูหลัก 3 หน้า">
+      <div class="bank-nav-inner" role="tablist">
+        <button type="button" class="nav-tab active" data-page="dashboard" id="tabDashboard" role="tab" aria-selected="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="9" rx="1" />
+            <rect x="14" y="3" width="7" height="5" rx="1" />
+            <rect x="14" y="12" width="7" height="9" rx="1" />
+            <rect x="3" y="16" width="7" height="5" rx="1" />
+          </svg>
+          <span>หน้าแรก • แดชบอร์ด</span>
+        </button>
+
+        <button type="button" class="nav-tab" data-page="accounts" id="tabAccounts" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="5" width="20" height="14" rx="2" />
+            <line x1="2" y1="10" x2="22" y2="10" />
+          </svg>
+          <span>การ์ดออมเงิน</span>
+          <span class="nav-count" id="navAccountsCount">0</span>
+        </button>
+
+        <button type="button" class="nav-tab" data-page="history" id="tabHistory" role="tab" aria-selected="false">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="8" y1="13" x2="16" y2="13" />
+            <line x1="8" y1="17" x2="16" y2="17" />
+          </svg>
+          <span>ประวัติรายการ</span>
+          <span class="nav-count" id="navHistoryCount">0</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <div class="app-shell">
+    <!-- ==================== PAGE 1: DASHBOARD ==================== -->
+    <section id="pageDashboard" class="page-view active" aria-label="หน้าแรก แดชบอร์ด">
+      <div class="main-content">
+        <!-- Account Overview Summary -->
+        <section class="summary-grid" aria-label="สรุปภาพรวมบัญชีเงินออม">
+          <article class="card summary-card summary-hero summary-clickable" id="sumTotalCard" title="ดูบัญชีออมเงินทั้งหมด">
+            <div class="summary-label">ยอดเงินออมรวมทั้งหมด</div>
+            <div class="summary-value tabular" id="totalSavedValue">฿0.00</div>
+            <div class="summary-meta" id="totalTargetMeta">รวมทั้งหมด 0 บัญชี</div>
+          </article>
+
+          <article class="card summary-card summary-clickable" id="sumProgressCard" title="ดูความคืบหน้าแต่ละบัญชี">
+            <div class="summary-label">ความคืบหน้าบัญชีมีเป้าหมาย</div>
+            <div class="summary-value tabular" id="overallProgressValue">-</div>
+            <div class="progress-track progress-track-sm">
+              <div class="progress-fill" id="overallProgressBar" style="width: 0%"></div>
+            </div>
+            <div class="summary-meta" id="overallProgressMeta">ยังไม่มีบัญชีที่กำหนดเป้าหมาย</div>
+          </article>
+
+          <article class="card summary-card summary-clickable" id="sumMonthCard" title="ดูประวัติรายการเดือนนี้">
+            <div class="summary-label">ออมสุทธิเดือนนี้</div>
+            <div class="summary-value tabular" id="thisMonthValue">฿0.00</div>
+            <div class="summary-meta tabular" id="thisMonthMeta">ฝาก ฿0 • ถอน ฿0</div>
+          </article>
+
+          <article class="card summary-card summary-clickable" id="sumAccountsCard" title="ไปที่หน้าการ์ดออมเงิน">
+            <div class="summary-label">จำนวนบัญชี / กระปุกออม</div>
+            <div class="summary-value tabular" id="goalCountValue">0</div>
+            <div class="summary-meta" id="goalCompletedMeta">มีเป้าหมาย 0 • สะสมทั่วไป 0</div>
+          </article>
+        </section>
+
+        <!-- Quick Transaction Panel (Clean, no transaction stickers) -->
+        <section class="card quick-action-card" aria-label="บันทึกรายการฝาก-ถอน">
+          <div class="section-header-inline">
+            <h2 class="section-title">บันทึกรายการฝาก-ถอน</h2>
+            <span class="hint-text">เลือกรายการและระบุจำนวนเงินเพื่ออัปเดตยอดทันที</span>
+          </div>
+
+          <form id="quickTxForm" class="quick-form">
+            <div class="form-group">
+              <label for="quickGoalSelect">บัญชี / กระปุกออมเงิน</label>
+              <select id="quickGoalSelect" required></select>
+            </div>
+
+            <div class="form-group">
+              <label>ประเภทรายการ</label>
+              <div class="segmented-control" role="group" aria-label="ประเภทการทำรายการ">
+                <button type="button" class="seg-btn active" data-type="deposit" id="segDeposit">ฝากเข้า</button>
+                <button type="button" class="seg-btn" data-type="withdraw" id="segWithdraw">ถอนออก</button>
+              </div>
+              <input type="hidden" id="quickTypeInput" value="deposit" />
+            </div>
+
+            <div class="form-group">
+              <label for="quickAmountInput">จำนวนเงิน (บาท)</label>
+              <input id="quickAmountInput" type="number" min="1" step="any" placeholder="0.00" required />
+              <div class="quick-chips" aria-label="ยอดเงินด่วน">
+                <button type="button" class="chip-btn" data-amount="100">+100</button>
+                <button type="button" class="chip-btn" data-amount="500">+500</button>
+                <button type="button" class="chip-btn" data-amount="1000">+1,000</button>
+                <button type="button" class="chip-btn" data-amount="5000">+5,000</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="quickDateInput">วันที่ทำรายการ</label>
+              <input id="quickDateInput" type="date" required />
+            </div>
+
+            <div class="form-group quick-note-group">
+              <label for="quickNoteInput">บันทึกช่วยจำ (ไม่บังคับ)</label>
+              <input id="quickNoteInput" type="text" maxlength="100" placeholder="เช่น ออมรายเดือน, โบนัส" />
+            </div>
+
+            <div class="form-group quick-submit-group">
+              <button type="submit" class="btn btn-primary btn-full" id="quickSubmitBtn">บันทึกรายการ</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Analytics Section -->
+        <section class="charts-grid" aria-label="รายงานสรุปผลทางการเงิน">
+          <article class="card chart-card">
+            <div class="section-header-inline">
+              <div>
+                <h2 class="section-title">สถิติการออมรายเดือน (6 เดือนล่าสุด)</h2>
+                <p class="section-desc">กดที่แท่งเดือนเพื่อดูรายการเคลื่อนไหวของเดือนนั้น</p>
+              </div>
+            </div>
+            <div class="chart-container" id="monthlyChartContainer"></div>
+          </article>
+
+          <article class="card chart-card">
+            <div class="section-header-inline">
+              <div>
+                <h2 class="section-title">สัดส่วนเงินออมแต่ละบัญชี</h2>
+                <p class="section-desc">กดที่กราฟหรือชื่อบัญชีเพื่อเปิดดูข้อมูลบัญชีนั้น</p>
+              </div>
+            </div>
+            <div class="allocation-layout" id="allocationChartContainer"></div>
+          </article>
+        </section>
+
+        <!-- Interactive Dashboard Snapshot Lists -->
+        <section class="dashboard-lists-grid" aria-label="ข้อมูลบัญชีและความเคลื่อนไหวล่าสุด">
+          <article class="card">
+            <div class="section-header-inline">
+              <div>
+                <h2 class="section-title">ภาพรวมบัญชีเงินออม</h2>
+                <p class="section-desc">กดที่รายการเพื่อเปิดดูและจัดการบัญชีนั้น</p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="dashGoAccountsBtn">ดูทั้งหมด</button>
+            </div>
+            <div id="dashAccountsList" class="dash-list"></div>
+          </article>
+
+          <article class="card">
+            <div class="section-header-inline">
+              <div>
+                <h2 class="section-title">รายการล่าสุดที่มีผลกับเงินออม</h2>
+                <p class="section-desc">กดที่รายการเพื่อเปิดดูบัญชีที่เกี่ยวข้อง</p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="dashGoHistoryBtn">ดูประวัติทั้งหมด</button>
+            </div>
+            <div id="dashRecentTxList" class="dash-list"></div>
+          </article>
+        </section>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 2: SAVING ACCOUNTS CARDS ==================== -->
+    <section id="pageAccounts" class="page-view hidden" aria-label="หน้าการ์ดออมเงิน">
+      <div class="main-content">
+        <section class="section-block">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">การ์ดออมเงินของแต่ละบัญชี</h2>
+              <p class="section-desc">จัดการบัญชีออมเงินทั้งแบบกำหนดเป้าหมายและแบบออมสะสมต่อเนื่อง พร้อมเลือกสติกเกอร์ประจำบัญชี</p>
+            </div>
+            <button id="addGoalBtn" class="btn btn-primary" type="button">+ เพิ่มบัญชี / เป้าหมายใหม่</button>
+          </div>
+
+          <div id="goalsGrid" class="goals-grid"></div>
+          <div id="goalsEmptyState" class="empty-state hidden">
+            <div class="empty-icon">
+              <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="5" width="20" height="14" rx="2" />
+                <line x1="2" y1="10" x2="22" y2="10" />
+              </svg>
+            </div>
+            <h3>ยังไม่มีบัญชีหรือกระปุกออมเงิน</h3>
+            <p>สร้างบัญชีออมเงินรายการแรกของคุณ เช่น บัญชีออมสะสมทั่วไป เงินสำรองฉุกเฉิน หรือเป้าหมายส่วนตัว</p>
+            <button id="emptyAddGoalBtn" class="btn btn-primary" type="button">+ สร้างรายการแรก</button>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- ==================== PAGE 3: TRANSACTION HISTORY ==================== -->
+    <section id="pageHistory" class="page-view hidden" aria-label="หน้าประวัติรายการ">
+      <div class="main-content">
+        <section class="card history-card">
+          <div class="section-header history-header">
+            <div>
+              <h2 class="section-title">ประวัติรายการเคลื่อนไหวทั้งหมด</h2>
+              <p class="section-desc">ตรวจสอบและกรองประวัติการฝาก-ถอนเงินย้อนหลัง (กดที่ชื่อบัญชีเพื่อเปิดดูการ์ดบัญชี)</p>
+            </div>
+
+            <div class="history-filters">
+              <select id="filterGoalSelect" aria-label="กรองตามบัญชี">
+                <option value="all">ทุกบัญชี</option>
+              </select>
+              <select id="filterTypeSelect" aria-label="กรองตามประเภท">
+                <option value="all">ทั้งหมด (ฝาก / ถอน)</option>
+                <option value="deposit">เฉพาะฝากเข้า</option>
+                <option value="withdraw">เฉพาะถอนออก</option>
+              </select>
+              <select id="filterMonthSelect" aria-label="กรองตามเดือน">
+                <option value="all">ทุกเดือน</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="tx-table">
+              <thead>
+                <tr>
+                  <th>วันที่</th>
+                  <th>บัญชี / กระปุก</th>
+                  <th>ประเภท</th>
+                  <th>บันทึกช่วยจำ</th>
+                  <th class="text-right">จำนวนเงิน (บาท)</th>
+                  <th class="text-center">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="txTableBody"></tbody>
+            </table>
+            <div id="txEmptyState" class="empty-inline hidden">ยังไม่มีรายการเคลื่อนไหวที่ตรงกับเงื่อนไข</div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modal: Account Detail (Opened when clicking an account from Dashboard or Cards) -->
+  <div id="accountDetailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="detailGoalName">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <div class="detail-modal-title-wrap">
+          <div class="sticker-stamp sticker-stamp-md" id="detailGoalSticker"></div>
+          <div>
+            <h3 id="detailGoalName">รายละเอียดบัญชี</h3>
+            <div class="hint-text" id="detailGoalSub"></div>
+          </div>
+        </div>
+        <button type="button" class="btn-close" data-close-modal="accountDetailModal" aria-label="ปิด">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="detail-summary-box" id="detailSummaryBox"></div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="detailDepositBtn">+ ฝากเงินเข้า</button>
+          <button type="button" class="btn btn-ghost" id="detailWithdrawBtn">- ถอนเงินออก</button>
+          <button type="button" class="btn btn-ghost" id="detailEditBtn">แก้ไขบัญชี / เปลี่ยนสติกเกอร์</button>
+        </div>
+
+        <hr class="divider" />
+
+        <div>
+          <h4 class="detail-tx-heading">ประวัติรายการของบัญชีนี้</h4>
+          <div id="detailTxList" class="detail-tx-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Account or Goal (With Cohesive Bualuang Account Stickers) -->
+  <div id="goalModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="goalModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="goalModalTitle">เพิ่มบัญชี / เป้าหมายการออม</h3>
+        <button type="button" class="btn-close" data-close-modal="goalModal" aria-label="ปิด">✕</button>
+      </div>
+      <form id="goalForm" class="modal-body">
+        <input type="hidden" id="goalIdInput" />
+
+        <div class="form-group">
+          <label>สติกเกอร์ประจำบัญชี (ธีมบัวหลวง)</label>
+          <input type="hidden" id="goalIconInput" value="savings" />
+          <div class="sticker-picker sticker-picker-grid" id="goalStickerPicker" role="radiogroup" aria-label="เลือกสติกเกอร์ประจำบัญชี"></div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="goalNameInput">ชื่อบัญชี / ชื่อเป้าหมาย</label>
+            <input id="goalNameInput" type="text" maxlength="60" placeholder="เช่น เงินสำรองฉุกเฉิน" required />
+          </div>
+
+          <div class="form-group">
+            <label for="goalColorInput">แถบสีประจำบัญชี</label>
+            <select id="goalColorInput">
+              <option value="#0033a0">น้ำเงินบัวหลวง</option>
+              <option value="#1e5bb8">ฟ้าคราม</option>
+              <option value="#0e7c5b">เขียวมรกต</option>
+              <option value="#334155">เทาสเลต</option>
+              <option value="#b45309">ทองอำพัน</option>
+              <option value="#7c3aed">ม่วงเข้ม</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="goalTargetInput">ยอดเป้าหมาย (บาท) <span class="label-opt">ไม่บังคับ</span></label>
+            <input id="goalTargetInput" type="number" min="0" step="any" placeholder="เว้นว่างได้ หากไม่กำหนดเป้า" />
+          </div>
+
+          <div class="form-group">
+            <label for="goalDeadlineInput">วันที่ครบกำหนด <span class="label-opt">ไม่บังคับ</span></label>
+            <input id="goalDeadlineInput" type="date" />
+          </div>
+        </div>
+
+        <div class="form-group" id="goalInitialGroup">
+          <label for="goalInitialInput">ยอดเงินออมตั้งต้น (บาท)</label>
+          <input id="goalInitialInput" type="number" min="0" step="any" value="0" />
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="goalModal">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary">บันทึกข้อมูล</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Deposit/Withdraw to Specific Account -->
+  <div id="goalTxModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="goalTxModalTitle">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="goalTxModalTitle">บันทึกรายการ</h3>
+        <button type="button" class="btn-close" data-close-modal="goalTxModal" aria-label="ปิด">✕</button>
+      </div>
+      <form id="goalTxForm" class="modal-body">
+        <input type="hidden" id="goalTxGoalId" />
+        <input type="hidden" id="goalTxType" />
+
+        <div class="goal-tx-banner" id="goalTxBanner"></div>
+
+        <div class="form-group">
+          <label for="goalTxAmount">จำนวนเงิน (บาท)</label>
+          <input id="goalTxAmount" type="number" min="1" step="any" placeholder="0.00" required />
+        </div>
+
+        <div class="form-group">
+          <label for="goalTxDate">วันที่ทำรายการ</label>
+          <input id="goalTxDate" type="date" required />
+        </div>
+
+        <div class="form-group">
+          <label for="goalTxNote">บันทึกช่วยจำ (ไม่บังคับ)</label>
+          <input id="goalTxNote" type="text" maxlength="100" placeholder="เช่น ออมประจำสัปดาห์" />
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close-modal="goalTxModal">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary" id="goalTxSubmitBtn">ยืนยันรายการ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Settings & Google Sheets Connection -->
+  <div id="settingsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="settingsModalTitle">ตั้งค่าระบบและการเชื่อมต่อ Google Sheets</h3>
+        <button type="button" class="btn-close" data-close-modal="settingsModal" aria-label="ปิด">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="settings-section">
+          <h4>1. เชื่อมต่อ Google Sheets (Apps Script Web App)</h4>
+          <p class="hint-text">
+            วาง URL ที่ได้จากการ Deploy ไฟล์ <code>google-apps-script.gs</code> เพื่อซิงค์ข้อมูลขึ้น Google Sheets อัตโนมัติ (ดูรายละเอียดในไฟล์ <code>คู่มือเชื่อมต่อ_Google_Sheets.md</code>)
+          </p>
+          <div class="form-group">
+            <label for="gasUrlInput">Google Apps Script Web App URL</label>
+            <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+          <div class="btn-row">
+            <button id="saveGasUrlBtn" class="btn btn-primary" type="button">บันทึกและทดสอบเชื่อมต่อ</button>
+            <button id="pushAllBtn" class="btn btn-ghost" type="button">ส่งข้อมูลขึ้น Sheet</button>
+            <button id="pullAllBtn" class="btn btn-ghost" type="button">ดึงข้อมูลจาก Sheet</button>
+          </div>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="settings-section">
+          <h4>2. สำรองและส่งออกข้อมูล (ในเครื่อง)</h4>
+          <div class="btn-row">
+            <button id="exportCsvBtn" class="btn btn-ghost" type="button">ดาวน์โหลดประวัติ (CSV)</button>
+            <button id="exportJsonBtn" class="btn btn-ghost" type="button">สำรองข้อมูล (JSON)</button>
+            <label class="btn btn-ghost file-btn">
+              นำเข้าข้อมูล (JSON)
+              <input id="importJsonInput" type="file" accept=".json" hidden />
+            </label>
+          </div>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="settings-section">
+          <h4>3. จัดการข้อมูลเริ่มต้น</h4>
+          <p class="hint-text">โหลดข้อมูลตัวอย่างเพื่อทดสอบระบบ หรือล้างข้อมูลที่เก็บไว้ในเบราว์เซอร์</p>
+          <div class="btn-row">
+            <button id="loadDemoBtn" class="btn btn-ghost" type="button">โหลดข้อมูลตัวอย่าง</button>
+            <button id="clearAllLocalBtn" class="btn btn-danger-ghost" type="button">ล้างข้อมูลในเครื่อง</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
