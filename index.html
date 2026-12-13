@@ -2,7 +2,11 @@
 <html lang="th" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#002b7a" />
   <title>ระบบบริหารเงินออมส่วนบุคคล</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -58,6 +62,22 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+html, body {
+  overflow-x: clip;
+  overscroll-behavior: none;
+  touch-action: pan-x pan-y;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -69,15 +89,24 @@ body {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
+button, .nav-tab, .summary-clickable, .dash-row, .legend-item, .chip-btn, .seg-btn {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
 .tabular {
   font-variant-numeric: tabular-nums;
 }
 
 /* Corporate Bank Header */
 .bank-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
   background: linear-gradient(135deg, var(--bank-navy) 0%, var(--bank-blue) 100%);
   color: #ffffff;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  padding-top: env(safe-area-inset-top);
 }
 
 .bank-header-inner {
@@ -226,21 +255,6 @@ body {
   font-weight: 600;
   border-bottom-color: #ffffff;
   background: rgba(255, 255, 255, 0.1);
-}
-
-.nav-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
-  font-size: 0.72rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
 }
 
 /* Main Shell */
@@ -836,8 +850,6 @@ input:focus, select:focus {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-height: 220px;
-  overflow-y: auto;
 }
 
 .legend-item {
@@ -1335,12 +1347,92 @@ code {
   }
 }
 
-@media (max-width: 640px) {
-  .app-shell {
-    padding: 14px 12px 36px;
+@media (max-width: 768px) {
+  .bank-header-inner {
+    padding: 12px 14px;
+    gap: 10px;
   }
+  .brand-emblem {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+  }
+  .brand-title {
+    font-size: 1rem;
+  }
+  .brand-subtitle {
+    display: none;
+  }
+  .status-pill {
+    padding: 5px 10px;
+    font-size: 0.73rem;
+  }
+  .btn-icon {
+    width: 34px;
+    height: 34px;
+  }
+  /* Native Mobile Bottom Tab Bar */
+  .bank-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.08);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .bank-nav-inner {
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    overflow: hidden;
+  }
+  .nav-tab {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 9px 6px 8px;
+    border-bottom: none;
+    border-top: 3px solid transparent;
+    color: var(--text-muted);
+    font-size: 0.73rem;
+  }
+  .nav-tab svg {
+    width: 20px;
+    height: 20px;
+  }
+  .nav-tab:hover {
+    background: transparent;
+    color: var(--primary);
+  }
+  .nav-tab.active {
+    background: transparent;
+    color: var(--primary);
+    border-top-color: var(--primary);
+  }
+  .app-shell {
+    padding: 14px 12px calc(86px + env(safe-area-inset-bottom));
+  }
+  .toast-container {
+    left: 12px;
+    right: 12px;
+    bottom: calc(74px + env(safe-area-inset-bottom));
+  }
+  .slip-toast, .toast {
+    max-width: 100%;
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
   .summary-grid, .goals-grid, .quick-form, .form-row-2 {
     grid-template-columns: 1fr;
+  }
+  input, select {
+    font-size: 16px;
   }
   .sticker-picker {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1353,6 +1445,16 @@ code {
   }
   .hide-sm {
     display: none;
+  }
+  .modal-backdrop {
+    align-items: end;
+    padding: 0;
+  }
+  .modal {
+    max-width: 100%;
+    border-radius: 16px 16px 0 0;
+    max-height: 88vh;
+    padding-bottom: env(safe-area-inset-bottom);
   }
 }
 
@@ -1392,6 +1494,10 @@ code {
           <span class="hide-sm">ซิงค์ข้อมูล</span>
         </button>
 
+        <button id="privacyToggleBtn" class="btn btn-header btn-icon" type="button" aria-label="ซ่อนหรือแสดงยอดเงิน" title="ซ่อนยอดเงินทั้งหมด">
+          <span id="privacyIcon"></span>
+        </button>
+
         <button id="themeToggleBtn" class="btn btn-header btn-icon" type="button" aria-label="สลับโหมดสี" title="สลับโหมดสว่าง / มืด">
           <span id="themeIcon"></span>
         </button>
@@ -1424,7 +1530,6 @@ code {
             <line x1="2" y1="10" x2="22" y2="10" />
           </svg>
           <span>การ์ดออมเงิน</span>
-          <span class="nav-count" id="navAccountsCount">0</span>
         </button>
 
         <button type="button" class="nav-tab" data-page="history" id="tabHistory" role="tab" aria-selected="false">
@@ -1435,7 +1540,6 @@ code {
             <line x1="8" y1="17" x2="16" y2="17" />
           </svg>
           <span>ประวัติรายการ</span>
-          <span class="nav-count" id="navHistoryCount">0</span>
         </button>
       </div>
     </nav>
@@ -1842,6 +1946,7 @@ code {
     TXS: "saving_app_txs_v1",
     GAS_URL: "saving_app_gas_url_v1",
     THEME: "saving_app_theme_v1",
+    HIDE_AMOUNTS: "saving_app_hide_amounts_v1",
     INITIALIZED: "saving_app_initialized_v1"
   };
 
@@ -1925,12 +2030,15 @@ code {
   const ICON_TRASH = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
   const ICON_MOON = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
   const ICON_SUN = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>`;
+  const ICON_EYE = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>`;
+  const ICON_EYE_OFF = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>`;
 
   const state = {
     goals: [],
     transactions: [],
     gasUrl: "",
     theme: "light",
+    hideAmounts: false,
     syncStatus: "local",
     currentPage: "dashboard",
     focusedGoalId: null,
@@ -1948,6 +2056,9 @@ code {
   }
 
   function formatBaht(amount, compact = false) {
+    if (state.hideAmounts) {
+      return compact ? "฿••••" : "฿••••••";
+    }
     const num = Number(amount) || 0;
     if (compact && Math.abs(num) >= 1000000) {
       return `฿${(num / 1000000).toFixed(1)}M`;
@@ -2139,6 +2250,7 @@ code {
     const savedGasUrl = localStorage.getItem(STORAGE_KEYS.GAS_URL);
     state.gasUrl = savedGasUrl !== null ? savedGasUrl : DEFAULT_GAS_URL;
     state.theme = localStorage.getItem(STORAGE_KEYS.THEME) || "light";
+    state.hideAmounts = localStorage.getItem(STORAGE_KEYS.HIDE_AMOUNTS) === "1";
 
     const initialized = localStorage.getItem(STORAGE_KEYS.INITIALIZED);
     if (!initialized) {
@@ -2235,6 +2347,26 @@ code {
   function toggleTheme() {
     state.theme = state.theme === "dark" ? "light" : "dark";
     applyTheme();
+  }
+
+  function applyPrivacy() {
+    const btn = $("privacyToggleBtn");
+    const icon = $("privacyIcon");
+    if (!btn || !icon) return;
+    icon.innerHTML = state.hideAmounts ? ICON_EYE_OFF : ICON_EYE;
+    btn.title = state.hideAmounts ? "แสดงยอดเงินทั้งหมด" : "ซ่อนยอดเงินทั้งหมด";
+    btn.setAttribute("aria-pressed", state.hideAmounts ? "true" : "false");
+    btn.style.background = state.hideAmounts ? "rgba(255, 255, 255, 0.28)" : "";
+    localStorage.setItem(STORAGE_KEYS.HIDE_AMOUNTS, state.hideAmounts ? "1" : "0");
+  }
+
+  function togglePrivacy() {
+    state.hideAmounts = !state.hideAmounts;
+    applyPrivacy();
+    renderAll();
+    if (state.detailGoalId && !$("accountDetailModal").classList.contains("hidden")) {
+      openAccountDetailModal(state.detailGoalId);
+    }
   }
 
   // ---------- Google Sheets Sync ----------
@@ -2514,9 +2646,6 @@ code {
 
   // ---------- Rendering ----------
   function renderAll() {
-    $("navAccountsCount").textContent = String(state.goals.length);
-    $("navHistoryCount").textContent = String(state.transactions.length);
-
     renderSummary();
     renderSelectors();
     renderMonthFilterOptions();
@@ -3238,6 +3367,7 @@ code {
       });
     });
 
+    $("privacyToggleBtn").addEventListener("click", togglePrivacy);
     $("themeToggleBtn").addEventListener("click", toggleTheme);
 
     $("settingsBtn").addEventListener("click", () => {
@@ -3452,9 +3582,39 @@ code {
     });
   }
 
+  function lockMobileZoom() {
+    document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: false });
+    document.addEventListener("gesturechange", (e) => e.preventDefault(), { passive: false });
+    document.addEventListener("gestureend", (e) => e.preventDefault(), { passive: false });
+    document.addEventListener(
+      "touchstart",
+      (e) => {
+        if (e.touches.length > 1) e.preventDefault();
+      },
+      { passive: false }
+    );
+    let lastTouchEnd = 0;
+    document.addEventListener(
+      "touchend",
+      (e) => {
+        if (e.target.closest("button, input, select, label, a, [data-goal-link], [data-open-detail]")) {
+          return;
+        }
+        const now = Date.now();
+        if (now - lastTouchEnd <= 300) {
+          e.preventDefault();
+        }
+        lastTouchEnd = now;
+      },
+      { passive: false }
+    );
+  }
+
   function init() {
+    lockMobileZoom();
     loadLocal();
     applyTheme();
+    applyPrivacy();
     $("quickDateInput").value = todayISO();
     bindEvents();
     renderAll();
