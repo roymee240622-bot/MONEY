@@ -731,6 +731,23 @@ input:focus, select:focus {
   color: var(--text);
 }
 
+.stock-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+.stock-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.stock-tick { font-weight: 700; color: var(--text); letter-spacing: 0.02em; }
+.stock-pl { font-weight: 700; font-size: 0.86rem; }
+.pl-up { color: var(--deposit); }
+.pl-down { color: var(--danger); }
+.stock-asof { font-size: 0.7rem; opacity: 0.8; }
 .goal-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1891,8 +1908,19 @@ code {
           </div>
         </div>
 
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="goalTickerInput">หุ้นสหรัฐ (Ticker) <span class="label-opt">ไม่บังคับ</span></label>
+            <input id="goalTickerInput" type="text" maxlength="10" autocapitalize="characters" placeholder="เช่น AAPL, NVDA, VOO" />
+          </div>
+          <div class="form-group" id="goalInitialSharesGroup">
+            <label for="goalInitialSharesInput">จำนวนหุ้นตั้งต้น</label>
+            <input id="goalInitialSharesInput" type="number" min="0" step="any" value="0" />
+          </div>
+        </div>
+
         <div class="form-group" id="goalInitialGroup">
-          <label for="goalInitialInput">ยอดเงินออมตั้งต้น (บาท)</label>
+          <label for="goalInitialInput">ยอดเงินออมตั้งต้น / ต้นทุนที่ซื้อ (บาท)</label>
           <input id="goalInitialInput" type="number" min="0" step="any" value="0" />
         </div>
 
@@ -1917,8 +1945,14 @@ code {
 
         <div class="goal-tx-banner" id="goalTxBanner"></div>
 
+        <div class="form-group hidden" id="goalTxSharesGroup">
+          <label for="goalTxShares" id="goalTxSharesLabel">จำนวนหุ้น</label>
+          <input id="goalTxShares" type="number" min="0" step="any" placeholder="0.0000" />
+          <div class="hint-text" id="goalTxSharesHint"></div>
+        </div>
+
         <div class="form-group">
-          <label for="goalTxAmount">จำนวนเงิน (บาท)</label>
+          <label for="goalTxAmount" id="goalTxAmountLabel">จำนวนเงิน (บาท)</label>
           <input id="goalTxAmount" type="number" min="1" step="any" placeholder="0.00" required />
         </div>
 
@@ -1955,7 +1989,7 @@ code {
           </p>
           <div class="form-group">
             <label for="gasUrlInput">Google Apps Script Web App URL</label>
-            <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+            <input id="gasUrlInput" type="url" https://script.google.com/macros/s/AKfycbxWier-RVx91LWaoDsYQHMURxldn9ue7nHKTi6X7V3kfHYvh1oSCSPFKbeaSyxEwjm1AA/exec" />
           </div>
           <div class="btn-row">
             <button id="saveGasUrlBtn" class="btn btn-primary" type="button">บันทึกและทดสอบเชื่อมต่อ</button>
@@ -2007,7 +2041,8 @@ code {
     GAS_URL: "saving_app_gas_url_v1",
     THEME: "saving_app_theme_v1",
     HIDE_AMOUNTS: "saving_app_hide_amounts_v1",
-    INITIALIZED: "saving_app_initialized_v1"
+    INITIALIZED: "saving_app_initialized_v1",
+    QUOTES: "saving_app_quotes_v1"
   };
 
   const LEGACY_EMOJI_MAP = {
@@ -2102,7 +2137,8 @@ code {
     syncStatus: "local",
     currentPage: "dashboard",
     focusedGoalId: null,
-    detailGoalId: null
+    detailGoalId: null,
+    quotes: null
   };
 
   const $ = (id) => document.getElementById(id);
@@ -2299,6 +2335,87 @@ code {
     renderHistory();
   }
 
+  // ---------- US Stock helpers ----------
+  const isStock = (g) => !!(g && g.ticker);
+
+  function getQuote(g) {
+    if (!isStock(g) || !state.quotes || !state.quotes.quotes) return null;
+    const q = state.quotes.quotes[String(g.ticker).toUpperCase()];
+    const fx = Number(state.quotes.fx);
+    if (!q || !fx) return null;
+    return { price: Number(q.price), changePct: Number(q.changePct) || 0, fx, at: state.quotes.at };
+  }
+
+  // มูลค่าตลาดเป็นบาท (null ถ้ายังไม่มีราคา)
+  function stockValue(g) {
+    const q = getQuote(g);
+    return q ? (Number(g.shares) || 0) * q.price * q.fx : null;
+  }
+
+  // ยอดที่ใช้แสดง: หุ้น = มูลค่าตลาด, บัญชีปกติ = ยอดเงินออม
+  function goalValue(g) {
+    const v = stockValue(g);
+    return v === null ? Number(g.currentAmount) || 0 : v;
+  }
+
+  function goalPL(g) {
+    const v = stockValue(g);
+    if (v === null) return null;
+    const cost = Number(g.currentAmount) || 0;
+    return { value: v, cost, pl: v - cost, pct: cost > 0 ? ((v - cost) / cost) * 100 : 0 };
+  }
+
+  function fmtShares(n) {
+    return new Intl.NumberFormat("en-US", { maximumFractionDigits: 6 }).format(Number(n) || 0);
+  }
+
+  function fmtSigned(n) {
+    return (n >= 0 ? "+" : "−") + formatBaht(Math.abs(n));
+  }
+
+  function stockInfoHtml(g) {
+    if (!isStock(g)) return "";
+    const q = getQuote(g);
+    const p = goalPL(g);
+    const sign = (n) => (n >= 0 ? "+" : "−");
+    const cls = (n) => (n >= 0 ? "pl-up" : "pl-down");
+    const priceTxt = q
+      ? ` • $${q.price.toFixed(2)} <span class="${cls(q.changePct)}">(${sign(q.changePct)}${Math.abs(q.changePct).toFixed(2)}% วันนี้)</span>`
+      : "";
+    const plRow = p
+      ? `<div class="stock-row">
+           <span>ต้นทุน ${formatBaht(p.cost)}</span>
+           <span class="stock-pl ${cls(p.pl)}">${p.pl >= 0 ? "กำไร" : "ขาดทุน"} ${fmtSigned(p.pl)} (${sign(p.pct)}${Math.abs(p.pct).toFixed(2)}%)</span>
+         </div>`
+      : `<div class="stock-row"><span>ต้นทุน ${formatBaht(g.currentAmount)}</span><span>${state.gasUrl ? "กำลังโหลดราคา..." : "ต้องเชื่อม Google Sheets เพื่อดึงราคา"}</span></div>`;
+    const asOf = q && q.at ? `<div class="stock-asof">ราคา ณ ${new Date(q.at).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })} • 1 USD = ${q.fx.toFixed(2)} บาท</div>` : "";
+    return `<div class="stock-box">
+      <div class="stock-row"><span><span class="stock-tick">${escapeHtml(String(g.ticker).toUpperCase())}</span> • ${fmtShares(g.shares)} หุ้น${priceTxt}</span></div>
+      ${plRow}${asOf}
+    </div>`;
+  }
+
+  async function fetchQuotes() {
+    if (!state.gasUrl) return;
+    const tickers = [...new Set(state.goals.filter(isStock).map((g) => String(g.ticker).toUpperCase()))];
+    if (tickers.length === 0) return;
+    try {
+      const sep = state.gasUrl.includes("?") ? "&" : "?";
+      const res = await fetch(`${state.gasUrl}${sep}action=getQuotes&tickers=${encodeURIComponent(tickers.join(","))}&t=${Date.now()}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (!data.ok || !data.fx) throw new Error(data.error || "no quote");
+      state.quotes = data;
+      try { localStorage.setItem(STORAGE_KEYS.QUOTES, JSON.stringify(data)); } catch {}
+      renderAll();
+      if (state.detailGoalId && !$("accountDetailModal").classList.contains("hidden")) {
+        openAccountDetailModal(state.detailGoalId);
+      }
+    } catch (err) {
+      console.error("Quote error:", err);
+    }
+  }
+
   // ---------- Persistence ----------
   function saveLocal() {
     localStorage.setItem(STORAGE_KEYS.GOALS, JSON.stringify(state.goals));
@@ -2311,6 +2428,7 @@ code {
     state.gasUrl = savedGasUrl !== null ? savedGasUrl : DEFAULT_GAS_URL;
     state.theme = localStorage.getItem(STORAGE_KEYS.THEME) || "light";
     state.hideAmounts = localStorage.getItem(STORAGE_KEYS.HIDE_AMOUNTS) === "1";
+    try { state.quotes = JSON.parse(localStorage.getItem(STORAGE_KEYS.QUOTES) || "null"); } catch { state.quotes = null; }
 
     const initialized = localStorage.getItem(STORAGE_KEYS.INITIALIZED);
     if (!initialized) {
@@ -2513,16 +2631,28 @@ code {
           ...g,
           icon: getStickerKey(g.icon),
           targetAmount: Math.max(0, Number(g.targetAmount) || 0),
-          currentAmount: Math.max(0, Number(g.currentAmount) || 0)
+          currentAmount: Math.max(0, Number(g.currentAmount) || 0),
+          ticker: String(g.ticker || "").toUpperCase(),
+          shares: Number(g.shares) || 0
         }));
         state.transactions = sheetTxs.map((t) => ({
           ...t,
-          amount: Number(t.amount) || 0
+          amount: Number(t.amount) || 0,
+          shares: Number(t.shares) || 0
         }));
+        // คำนวณจำนวนหุ้นจากรายการซื้อ/ขาย (ชีตไม่ได้อัปเดตคอลัมน์ shares ของบัญชีให้เอง)
+        state.goals.forEach((g) => {
+          if (!g.ticker) return;
+          const gtx = state.transactions.filter((t) => t.goalId === g.id && t.shares > 0);
+          if (gtx.length === 0) return;
+          const sum = gtx.reduce((a, t) => a + (t.type === "deposit" ? t.shares : -t.shares), 0);
+          g.shares = Math.max(0, Math.round(sum * 1e6) / 1e6);
+        });
         saveLocal();
         renderAll();
         if (!silent) showToast("ดึงข้อมูลล่าสุดจาก Google Sheets เรียบร้อย");
       }
+      fetchQuotes();
     } catch (err) {
       console.error(err);
       if (!silent) showToast("ไม่สามารถเชื่อมต่อ Google Sheets ได้ กรุณาตรวจสอบ URL และสิทธิ์ Deploy", "error");
@@ -2537,8 +2667,10 @@ code {
     return num;
   }
 
-  function addGoal({ name, icon, color, targetAmount, deadline, initialAmount }) {
+  function addGoal({ name, icon, color, targetAmount, deadline, initialAmount, ticker, initialShares }) {
     const initAmt = Math.max(0, Number(initialAmount) || 0);
+    const tk = String(ticker || "").trim().toUpperCase();
+    const initSh = tk ? Math.max(0, Number(initialShares) || 0) : 0;
     const goal = {
       id: generateId("goal"),
       name: name.trim(),
@@ -2547,20 +2679,23 @@ code {
       targetAmount: parseTargetAmount(targetAmount),
       currentAmount: initAmt,
       deadline: deadline || "",
-      createdAt: todayISO()
+      createdAt: todayISO(),
+      ticker: tk,
+      shares: initSh
     };
 
     state.goals.push(goal);
 
     let initTx = null;
-    if (initAmt > 0) {
+    if (initAmt > 0 || initSh > 0) {
       initTx = {
         id: generateId("tx"),
         goalId: goal.id,
         type: "deposit",
         amount: initAmt,
         date: todayISO(),
-        note: "ยอดเงินออมตั้งต้น"
+        note: tk ? "ซื้อหุ้นตั้งต้น" : "ยอดเงินออมตั้งต้น",
+        shares: initSh
       };
       state.transactions.push(initTx);
     }
@@ -2570,11 +2705,11 @@ code {
     showToast(`เพิ่มบัญชี "${goal.name}" เรียบร้อย`);
 
     if (state.gasUrl) {
-      gasPost({ action: "addGoal", goal, initialTransaction: initTx });
+      gasPost({ action: "addGoal", goal, initialTransaction: initTx }).then(() => { if (tk) fetchQuotes(); });
     }
   }
 
-  function updateGoal(id, { name, icon, color, targetAmount, deadline }) {
+  function updateGoal(id, { name, icon, color, targetAmount, deadline, ticker }) {
     const goal = state.goals.find((g) => g.id === id);
     if (!goal) return;
 
@@ -2583,6 +2718,7 @@ code {
     goal.color = color;
     goal.targetAmount = parseTargetAmount(targetAmount);
     goal.deadline = deadline || "";
+    goal.ticker = String(ticker || "").trim().toUpperCase();
 
     saveLocal();
     renderAll();
@@ -2592,7 +2728,9 @@ code {
     showToast(`อัปเดตข้อมูล "${goal.name}" เรียบร้อย`);
 
     if (state.gasUrl) {
-      gasPost({ action: "updateGoal", goal });
+      gasPost({ action: "updateGoal", goal }).then(() => { if (goal.ticker) fetchQuotes(); });
+    } else if (goal.ticker) {
+      fetchQuotes();
     }
   }
 
@@ -2618,7 +2756,7 @@ code {
     }
   }
 
-  function addTransaction({ goalId, type, amount, date, note }) {
+  function addTransaction({ goalId, type, amount, date, note, shares }) {
     const goal = state.goals.find((g) => g.id === goalId);
     if (!goal) {
       showToast("กรุณาเลือกบัญชีออมเงินก่อน", "error");
@@ -2631,23 +2769,56 @@ code {
       return false;
     }
 
-    if (type === "withdraw" && amt > goal.currentAmount) {
+    let sh = 0;
+    let finalAmt = amt;
+    if (isStock(goal)) {
+      sh = Number(shares) || 0;
+      if (type === "deposit") {
+        if (!(sh > 0)) {
+          const q = getQuote(goal);
+          if (!q) {
+            showToast("ยังไม่มีราคาหุ้น กรุณากรอกจำนวนหุ้นที่ได้รับเอง", "error");
+            return false;
+          }
+          sh = Math.round((amt / (q.price * q.fx)) * 1e6) / 1e6;
+        }
+      } else {
+        if (!(sh > 0)) {
+          showToast("กรุณาระบุจำนวนหุ้นที่ขาย (ใช้ปุ่ม ถอนออก ที่การ์ดบัญชี)", "error");
+          return false;
+        }
+        if (sh > (Number(goal.shares) || 0) + 1e-9) {
+          showToast(`มีหุ้น ${goal.ticker} อยู่ ${fmtShares(goal.shares)} หุ้น ไม่พอสำหรับขาย`, "error");
+          return false;
+        }
+        // ตัดต้นทุนตามสัดส่วนหุ้นที่ขาย (ต้นทุนเฉลี่ย)
+        finalAmt = sh >= goal.shares - 1e-9
+          ? goal.currentAmount
+          : Math.round(((goal.currentAmount * sh) / goal.shares) * 100) / 100;
+      }
+    }
+
+    if (type === "withdraw" && finalAmt > goal.currentAmount) {
       showToast(`ยอดเงินใน "${goal.name}" คงเหลือ ${formatBaht(goal.currentAmount)} ไม่เพียงพอสำหรับถอน`, "error");
       return false;
     }
 
     goal.currentAmount =
       type === "deposit"
-        ? Math.round((goal.currentAmount + amt) * 100) / 100
-        : Math.round((goal.currentAmount - amt) * 100) / 100;
+        ? Math.round((goal.currentAmount + finalAmt) * 100) / 100
+        : Math.round((goal.currentAmount - finalAmt) * 100) / 100;
+    if (isStock(goal)) {
+      goal.shares = Math.max(0, Math.round(((Number(goal.shares) || 0) + (type === "deposit" ? sh : -sh)) * 1e6) / 1e6);
+    }
 
     const tx = {
       id: generateId("tx"),
       goalId,
       type,
-      amount: amt,
+      amount: finalAmt,
       date: date || todayISO(),
-      note: (note || "").trim()
+      note: (note || "").trim(),
+      shares: sh
     };
 
     state.transactions.push(tx);
@@ -2658,14 +2829,14 @@ code {
       openAccountDetailModal(goalId);
     }
 
-    showSlipToast({ goal, type, amount: amt, note: tx.note });
+    showSlipToast({ goal, type, amount: finalAmt, note: tx.note });
 
     if (state.gasUrl) {
       gasPost({
         action: "addTransaction",
         transaction: tx,
         goalCurrentAmount: goal.currentAmount
-      });
+      }).then(() => { if (isStock(goal)) gasPost({ action: "updateGoal", goal }); });
     }
     return true;
   }
@@ -2684,6 +2855,11 @@ code {
       }
     }
 
+    if (goal && isStock(goal) && Number(tx.shares) > 0) {
+      const delta = tx.type === "deposit" ? -tx.shares : tx.shares;
+      goal.shares = Math.max(0, Math.round(((Number(goal.shares) || 0) + delta) * 1e6) / 1e6);
+    }
+
     state.transactions = state.transactions.filter((t) => t.id !== txId);
     saveLocal();
     renderAll();
@@ -2700,7 +2876,7 @@ code {
         id: txId,
         goalId: tx.goalId,
         goalCurrentAmount: goal ? goal.currentAmount : 0
-      });
+      }).then(() => { if (goal && isStock(goal)) gasPost({ action: "updateGoal", goal }); });
     }
   }
 
@@ -2717,7 +2893,7 @@ code {
   }
 
   function renderSummary() {
-    const totalSaved = state.goals.reduce((s, g) => s + (Number(g.currentAmount) || 0), 0);
+    const totalSaved = state.goals.reduce((s, g) => s + goalValue(g), 0);
     const targetedGoals = state.goals.filter((g) => Number(g.targetAmount) > 0);
     const openGoalsCount = state.goals.length - targetedGoals.length;
 
@@ -2725,7 +2901,7 @@ code {
     $("totalTargetMeta").textContent = `รวมทั้งหมด ${state.goals.length} บัญชี`;
 
     if (targetedGoals.length > 0) {
-      const targetedSaved = targetedGoals.reduce((s, g) => s + (Number(g.currentAmount) || 0), 0);
+      const targetedSaved = targetedGoals.reduce((s, g) => s + goalValue(g), 0);
       const targetedSum = targetedGoals.reduce((s, g) => s + (Number(g.targetAmount) || 0), 0);
       const pct = targetedSum > 0 ? Math.min(100, Math.round((targetedSaved / targetedSum) * 1000) / 10) : 0;
       $("overallProgressValue").textContent = `${pct}%`;
@@ -2768,7 +2944,7 @@ code {
       quickSel.disabled = false;
       $("quickSubmitBtn").disabled = false;
       quickSel.innerHTML = state.goals
-        .map((g) => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.name)} (${formatBaht(g.currentAmount)})</option>`)
+        .map((g) => `<option value="${escapeHtml(g.id)}">${escapeHtml(g.name)} (${formatBaht(goalValue(g))})</option>`)
         .join("");
       if (state.goals.some((g) => g.id === prevQuick)) {
         quickSel.value = prevQuick;
@@ -2835,9 +3011,9 @@ code {
         let noteBoxHtml = "";
 
         if (hasTarget) {
-          const pctRaw = (goal.currentAmount / goal.targetAmount) * 100;
+          const pctRaw = (goalValue(goal) / goal.targetAmount) * 100;
           const pct = Math.min(100, Math.round(pctRaw * 10) / 10);
-          const remaining = Math.max(0, goal.targetAmount - goal.currentAmount);
+          const remaining = Math.max(0, goal.targetAmount - goalValue(goal));
           const isDone = remaining <= 0;
 
           if (isDone) {
@@ -2884,9 +3060,10 @@ code {
             : `<div class="goal-note-box">ออมสะสมเรื่อย ๆ • บันทึกรายการแล้ว <strong>${count}</strong> ครั้ง</div>`;
         }
 
+        const baseLabel = isStock(goal) ? `หุ้นสหรัฐ ${String(goal.ticker).toUpperCase()}` : stickerMeta.label;
         const subLine = goal.deadline && hasTarget
-          ? `${stickerMeta.label} • กำหนด ${formatDateThai(goal.deadline)}`
-          : stickerMeta.label;
+          ? `${baseLabel} • กำหนด ${formatDateThai(goal.deadline)}`
+          : baseLabel;
 
         return `
           <article class="goal-card ${isHighlighted ? "is-highlighted" : ""}" data-goal-card-id="${escapeHtml(goal.id)}" style="border-top-color: ${escapeHtml(accentColor)}">
@@ -2908,10 +3085,12 @@ code {
               </div>
             </div>
 
+            ${isStock(goal) && getQuote(goal) ? `<div class="hint-text" style="margin-bottom:-6px">มูลค่าตลาดปัจจุบัน</div>` : ""}
             <div class="goal-amounts">
-              <div class="goal-current" style="color: ${escapeHtml(accentColor)}">${formatBaht(goal.currentAmount)}</div>
+              <div class="goal-current" style="color: ${escapeHtml(accentColor)}">${formatBaht(goalValue(goal))}</div>
               ${targetHeaderText}
             </div>
+            ${stockInfoHtml(goal)}
 
             ${progressSection}
             ${noteBoxHtml}
@@ -3027,7 +3206,7 @@ code {
 
   function renderAllocationChart() {
     const container = $("allocationChartContainer");
-    const total = state.goals.reduce((s, g) => s + Math.max(0, Number(g.currentAmount) || 0), 0);
+    const total = state.goals.reduce((s, g) => s + Math.max(0, goalValue(g)), 0);
 
     if (state.goals.length === 0 || total <= 0) {
       container.innerHTML = `<div class="empty-inline" style="width:100%;">ยังไม่มียอดเงินคงเหลือสำหรับแสดงสัดส่วน</div>`;
@@ -3039,9 +3218,9 @@ code {
     let offset = 0;
 
     const slices = state.goals
-      .filter((g) => g.currentAmount > 0)
+      .filter((g) => goalValue(g) > 0)
       .map((g) => {
-        const ratio = g.currentAmount / total;
+        const ratio = goalValue(g) / total;
         const dash = ratio * c;
         const seg = `
           <circle
@@ -3054,7 +3233,7 @@ code {
             stroke-dasharray="${dash} ${c - dash}"
             stroke-dashoffset="${-offset}"
             transform="rotate(-90 84 84)"
-          ><title>${escapeHtml(g.name)}: ${formatBaht(g.currentAmount)}</title></circle>
+          ><title>${escapeHtml(g.name)}: ${formatBaht(goalValue(g))}</title></circle>
         `;
         offset += dash;
         return seg;
@@ -3063,16 +3242,16 @@ code {
 
     const legend = state.goals
       .slice()
-      .sort((a, b) => b.currentAmount - a.currentAmount)
+      .sort((a, b) => goalValue(b) - goalValue(a))
       .map((g) => {
-        const pct = total > 0 ? Math.round((g.currentAmount / total) * 1000) / 10 : 0;
+        const pct = total > 0 ? Math.round((goalValue(g) / total) * 1000) / 10 : 0;
         return `
           <div class="legend-item" data-goal-link="${escapeHtml(g.id)}" title="คลิกเพื่อเปิดดูบัญชี ${escapeHtml(g.name)}">
             <div class="legend-left">
               <span class="legend-dot" style="background: ${escapeHtml(g.color || "#0033a0")}"></span>
               <span class="legend-name">${escapeHtml(g.name)}</span>
             </div>
-            <div class="legend-val">${formatBaht(g.currentAmount)} (${pct}%)</div>
+            <div class="legend-val">${formatBaht(goalValue(g))} (${pct}%)</div>
           </div>
         `;
       })
@@ -3111,7 +3290,7 @@ code {
         .map((g) => {
           const hasTarget = Number(g.targetAmount) > 0;
           const sub = hasTarget
-            ? `เป้า ${formatBaht(g.targetAmount)} (${Math.min(100, Math.round((g.currentAmount / g.targetAmount) * 100))}%)`
+            ? `เป้า ${formatBaht(g.targetAmount)} (${Math.min(100, Math.round((goalValue(g) / g.targetAmount) * 100))}%)`
             : "ออมสะสมต่อเนื่อง";
           return `
             <div class="dash-row" data-goal-link="${escapeHtml(g.id)}">
@@ -3123,7 +3302,7 @@ code {
                 </div>
               </div>
               <div class="dash-row-right">
-                <div class="dash-row-amount" style="color:${escapeHtml(g.color || "#0033a0")}">${formatBaht(g.currentAmount)}</div>
+                <div class="dash-row-amount" style="color:${escapeHtml(g.color || "#0033a0")}">${formatBaht(goalValue(g))}</div>
                 <div class="dash-row-sub">เปิดดู →</div>
               </div>
             </div>
@@ -3253,14 +3432,15 @@ code {
 
     $("detailGoalSticker").innerHTML = buildAccountStickerSvg(goal.icon, accentColor);
     $("detailGoalName").textContent = goal.name;
+    const detailBase = isStock(goal) ? `หุ้นสหรัฐ ${String(goal.ticker).toUpperCase()}` : stickerMeta.label;
     $("detailGoalSub").textContent = goal.deadline
-      ? `${stickerMeta.label} • กำหนด ${formatDateThai(goal.deadline)}`
-      : stickerMeta.label;
+      ? `${detailBase} • กำหนด ${formatDateThai(goal.deadline)}`
+      : detailBase;
 
     let progressHtml = "";
     if (hasTarget) {
-      const pct = Math.min(100, Math.round((goal.currentAmount / goal.targetAmount) * 1000) / 10);
-      const remaining = Math.max(0, goal.targetAmount - goal.currentAmount);
+      const pct = Math.min(100, Math.round((goalValue(goal) / goal.targetAmount) * 1000) / 10);
+      const remaining = Math.max(0, goal.targetAmount - goalValue(goal));
       progressHtml = `
         <div class="progress-track">
           <div class="progress-fill" style="width:${pct}%; background:${escapeHtml(accentColor)}"></div>
@@ -3277,11 +3457,12 @@ code {
     $("detailSummaryBox").innerHTML = `
       <div class="detail-balance-row">
         <div>
-          <div class="hint-text">ยอดเงินออมคงเหลือ</div>
-          <div class="detail-balance" style="color:${escapeHtml(accentColor)}">${formatBaht(goal.currentAmount)}</div>
+          <div class="hint-text">${isStock(goal) && getQuote(goal) ? "มูลค่าตลาดปัจจุบัน" : "ยอดเงินออมคงเหลือ"}</div>
+          <div class="detail-balance" style="color:${escapeHtml(accentColor)}">${formatBaht(goalValue(goal))}</div>
         </div>
         ${hasTarget ? `<div class="goal-target">เป้าหมาย ${formatBaht(goal.targetAmount)}</div>` : `<span class="badge-status badge-open">ไม่จำกัดเป้า</span>`}
       </div>
+      ${stockInfoHtml(goal)}
       ${progressHtml}
     `;
 
@@ -3303,7 +3484,7 @@ code {
                 <div class="detail-tx-item">
                   <div>
                     <div><strong>${isDep ? "ฝากเข้า" : "ถอนออก"}</strong> • ${escapeHtml(formatDateThai(tx.date))}</div>
-                    <div class="hint-text">${escapeHtml(tx.note || "-")}</div>
+                    <div class="hint-text">${tx.shares > 0 ? `${fmtShares(tx.shares)} หุ้น • ` : ""}${escapeHtml(tx.note || "-")}</div>
                   </div>
                   <div class="tabular ${isDep ? "amount-deposit" : "amount-withdraw"}">
                     ${isDep ? "+" : "-"}${formatBaht(tx.amount)}
@@ -3324,6 +3505,9 @@ code {
     $("goalTargetInput").value = "";
     $("goalDeadlineInput").value = "";
     $("goalInitialInput").value = "0";
+    $("goalTickerInput").value = "";
+    $("goalInitialSharesInput").value = "0";
+    $("goalInitialSharesGroup").classList.remove("hidden");
     $("goalInitialGroup").classList.remove("hidden");
     renderGoalStickerPicker("lotus", "#0033a0");
     openModal("goalModal");
@@ -3342,6 +3526,8 @@ code {
     $("goalTargetInput").value = goal.targetAmount > 0 ? goal.targetAmount : "";
     $("goalDeadlineInput").value = goal.deadline || "";
     $("goalInitialGroup").classList.add("hidden");
+    $("goalTickerInput").value = goal.ticker || "";
+    $("goalInitialSharesGroup").classList.add("hidden");
     renderGoalStickerPicker(goal.icon, colorSel.value);
     openModal("goalModal");
   }
@@ -3352,7 +3538,29 @@ code {
     $("goalTxGoalId").value = goal.id;
     $("goalTxType").value = type;
     $("goalTxModalTitle").textContent = type === "deposit" ? "ฝากเงินเข้าบัญชี" : "ถอนเงินออกจากบัญชี";
-    $("goalTxBanner").textContent = `${goal.name} • คงเหลือ ${formatBaht(goal.currentAmount)}`;
+    const stock = isStock(goal);
+    $("goalTxBanner").textContent = stock
+      ? `${goal.name} • ${String(goal.ticker).toUpperCase()} ${fmtShares(goal.shares)} หุ้น • ต้นทุน ${formatBaht(goal.currentAmount)}`
+      : `${goal.name} • คงเหลือ ${formatBaht(goal.currentAmount)}`;
+    $("goalTxSharesGroup").classList.toggle("hidden", !stock);
+    $("goalTxShares").value = "";
+    $("goalTxAmount").readOnly = false;
+    $("goalTxAmountLabel").textContent = "จำนวนเงิน (บาท)";
+    if (stock) {
+      const q = getQuote(goal);
+      if (type === "deposit") {
+        $("goalTxSharesLabel").textContent = "จำนวนหุ้นที่ได้รับ";
+        $("goalTxAmountLabel").textContent = "จำนวนเงินที่ซื้อ (บาท)";
+        $("goalTxSharesHint").textContent = q
+          ? `เว้นว่างได้ ระบบจะคำนวณจากราคาปัจจุบัน ($${q.price.toFixed(2)} × ${q.fx.toFixed(2)})`
+          : "กรุณากรอกจำนวนหุ้นที่ได้รับ (ยังไม่มีราคาปัจจุบัน)";
+      } else {
+        $("goalTxSharesLabel").textContent = "จำนวนหุ้นที่ขาย";
+        $("goalTxAmountLabel").textContent = "ต้นทุนที่ตัดออก (บาท) — คำนวณอัตโนมัติ";
+        $("goalTxAmount").readOnly = true;
+        $("goalTxSharesHint").textContent = `ขายได้สูงสุด ${fmtShares(goal.shares)} หุ้น • ตัดต้นทุนตามสัดส่วน`;
+      }
+    }
     $("goalTxAmount").value = "";
     $("goalTxDate").value = todayISO();
     $("goalTxNote").value = "";
@@ -3528,7 +3736,9 @@ code {
         color: $("goalColorInput").value,
         targetAmount: $("goalTargetInput").value,
         deadline: $("goalDeadlineInput").value,
-        initialAmount: $("goalInitialInput").value
+        initialAmount: $("goalInitialInput").value,
+        ticker: $("goalTickerInput").value,
+        initialShares: $("goalInitialSharesInput").value
       };
 
       if (id) {
@@ -3547,9 +3757,20 @@ code {
         type: $("goalTxType").value,
         amount: $("goalTxAmount").value,
         date: $("goalTxDate").value,
-        note: $("goalTxNote").value
+        note: $("goalTxNote").value,
+        shares: $("goalTxShares").value
       });
       if (ok) closeModal("goalTxModal");
+    });
+
+    // ขายหุ้น: คำนวณต้นทุนที่ตัดออกอัตโนมัติจากจำนวนหุ้น
+    $("goalTxShares").addEventListener("input", () => {
+      if ($("goalTxType").value !== "withdraw") return;
+      const goal = state.goals.find((g) => g.id === $("goalTxGoalId").value);
+      if (!goal || !isStock(goal) || !(goal.shares > 0)) return;
+      const sh = Math.min(Number($("goalTxShares").value) || 0, goal.shares);
+      const cost = sh >= goal.shares - 1e-9 ? goal.currentAmount : (goal.currentAmount * sh) / goal.shares;
+      $("goalTxAmount").value = sh > 0 ? (Math.round(cost * 100) / 100).toString() : "";
     });
 
     // History filters & actions
@@ -3687,6 +3908,7 @@ code {
 
     if (state.gasUrl) {
       syncFromSheet({ silent: true });
+      setInterval(fetchQuotes, 5 * 60 * 1000);
     } else {
       setSyncStatus("local");
     }
