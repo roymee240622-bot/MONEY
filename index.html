@@ -1989,7 +1989,7 @@ code {
           </p>
           <div class="form-group">
             <label for="gasUrlInput">Google Apps Script Web App URL</label>
-            <input id="gasUrlInput" type="url"https://script.google.com/macros/s/AKfycbyrM3nmtzgmzquWSjKIqH-xnWNfGrFmJyG4r6jIfqQIhzVB-Dlp-NEcqbqAHzyg1v7pEQ/exec" />
+            <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
           </div>
           <div class="btn-row">
             <button id="saveGasUrlBtn" class="btn btn-primary" type="button">บันทึกและทดสอบเชื่อมต่อ</button>
@@ -2430,7 +2430,7 @@ code {
       }
       if (!data.fx) throw new Error("ดึงอัตราแลกเปลี่ยน USD/THB ไม่ได้");
       const missing = tickers.filter((t) => !data.quotes || !data.quotes[t]);
-      if (missing.length === tickers.length) throw new Error(`ไม่พบราคา ${missing.join(", ")} (เช็ค ticker หรือ Yahoo บล็อกชั่วคราว)`);
+      if (missing.length === tickers.length) throw new Error(`ไม่พบราคา ${missing.join(", ")}${data.errors && data.errors.length ? " — " + data.errors.slice(0, 2).join("; ") : ""}`);
       state.quotes = data;
       state.quoteError = "";
       try { localStorage.setItem(STORAGE_KEYS.QUOTES, JSON.stringify(data)); } catch {}
