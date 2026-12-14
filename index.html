@@ -14,6 +14,27 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <style>
+#privacyIcon,
+#themeIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  line-height: 0;
+}
+
+#privacyIcon svg,
+#themeIcon svg {
+  display: block;
+  margin: auto;
+}
+
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 /* ปิดไฮไลต์และการค้างสถานะเวลากด/เลื่อนบนหน้าจอสัมผัส */
 * {
   -webkit-tap-highlight-color: transparent !important;
@@ -2403,8 +2424,9 @@ code {
   }
 
   function fmtShares(n) {
-    return new Intl.NumberFormat("en-US", { maximumFractionDigits: 6 }).format(Number(n) || 0);
-  }
+  if (state.hideAmounts) return "••••••";
+  return new Intl.NumberFormat("en-US", { maximumFractionDigits: 6 }).format(Number(n) || 0);
+}
 
   function fmtSigned(n) {
     return (n >= 0 ? "+" : "−") + formatBaht(Math.abs(n));
