@@ -91,49 +91,52 @@
 }
 
 :root {
-  --bank-navy: #002b7a;
-  --bank-blue: #0033a0;
-  --bank-blue-hover: #00257a;
-  --bank-blue-soft: rgba(0, 51, 160, 0.08);
-  --bank-accent: #1e5bb8;
-  --bg: #f3f5f9;
+  --bank-navy: #0b2f63;
+  --bank-blue: #174c91;
+  --bank-blue-hover: #123f7a;
+  --bank-blue-soft: rgba(23, 76, 145, 0.08);
+  --bank-accent: #2b65b1;
+  --bg: #f3f6fb;
   --surface: #ffffff;
-  --surface-alt: #f8fafc;
-  --border: #e2e8f0;
-  --text: #0f172a;
-  --text-muted: #5b687c;
-  --primary: #0033a0;
-  --primary-hover: #00257a;
-  --primary-soft: rgba(0, 51, 160, 0.09);
+  --surface-alt: #f7f9fc;
+  --border: #dce5f0;
+  --text: #10233f;
+  --text-muted: #63748c;
+  --primary: #174c91;
+  --primary-foreground: #ffffff;
+  --primary-hover: #123f7a;
+  --primary-soft: rgba(23, 76, 145, 0.1);
   --deposit: #0e7c5b;
   --deposit-soft: rgba(14, 124, 91, 0.1);
   --danger: #c83232;
   --danger-soft: rgba(200, 50, 50, 0.1);
   --warning: #b45309;
-  --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
-  --radius: 12px;
-  --radius-sm: 8px;
+  --shadow: 0 2px 6px rgba(16, 35, 63, 0.05), 0 12px 28px rgba(16, 35, 63, 0.04);
+  --radius: 14px;
+  --radius-sm: 9px;
 }
 
 [data-theme="dark"] {
-  --bank-navy: #091533;
-  --bank-blue: #0e2252;
-  --bank-blue-hover: #1d4ed8;
-  --bank-blue-soft: rgba(75, 137, 255, 0.14);
-  --bg: #0a101d;
-  --surface: #111b2e;
-  --surface-alt: #17233b;
-  --border: #233352;
-  --text: #eef2f7;
-  --text-muted: #94a3b8;
-  --primary: #4b89ff;
-  --primary-hover: #3b78f0;
-  --primary-soft: rgba(75, 137, 255, 0.14);
+  --bank-navy: #0b1c36;
+  --bank-blue: #12315c;
+  --bank-blue-hover: #1b4f91;
+  --bank-blue-soft: rgba(79, 141, 255, 0.16);
+  --bank-accent: #72a3ff;
+  --bg: #08111f;
+  --surface: #101e32;
+  --surface-alt: #172740;
+  --border: #263a57;
+  --text: #eff5ff;
+  --text-muted: #a4b2c7;
+  --primary: #4f8dff;
+  --primary-foreground: #0b1c36;
+  --primary-hover: #72a3ff;
+  --primary-soft: rgba(79, 141, 255, 0.16);
   --deposit: #22c58b;
   --deposit-soft: rgba(34, 197, 139, 0.14);
   --danger: #f87171;
   --danger-soft: rgba(248, 113, 113, 0.14);
-  --shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  --shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
 }
 
 * {
@@ -176,12 +179,12 @@ button, .nav-tab, .summary-clickable, .dash-row, .legend-item, .chip-btn, .seg-b
   font-variant-numeric: tabular-nums;
 }
 
-/* Corporate Bank Header */
+/* App Header */
 .bank-header {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: linear-gradient(135deg, var(--bank-navy) 0%, var(--bank-blue) 100%);
+  background: linear-gradient(135deg, var(--bank-navy), var(--bank-blue));
   color: #ffffff;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   padding-top: env(safe-area-inset-top);
@@ -207,7 +210,7 @@ button, .nav-tab, .summary-clickable, .dash-row, .legend-item, .chip-btn, .seg-b
 .brand-emblem {
   width: 42px;
   height: 42px;
-  border-radius: 10px;
+  border-radius: 12px;
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.22);
   color: #ffffff;
@@ -291,10 +294,10 @@ button, .nav-tab, .summary-clickable, .dash-row, .legend-item, .chip-btn, .seg-b
   background: rgba(255, 255, 255, 0.22);
 }
 
-/* 3-Page Navigation Bar */
+/* Page Navigation */
 .bank-nav {
-  background: rgba(0, 0, 0, 0.16);
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(6, 23, 49, 0.24);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .bank-nav-inner {
@@ -453,7 +456,7 @@ button, .nav-tab, .summary-clickable, .dash-row, .legend-item, .chip-btn, .seg-b
   color: var(--text);
 }
 
-.section-desc, .hint-text {
+.hint-text {
   font-size: 0.81rem;
   color: var(--text-muted);
 }
@@ -502,6 +505,11 @@ input:focus, select:focus {
   box-shadow: 0 0 0 3px var(--primary-soft);
 }
 
+button:focus-visible, a:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
 .quick-submit-group {
   padding-top: 24px;
 }
@@ -530,7 +538,7 @@ input:focus, select:focus {
 
 .seg-btn.active[data-type="deposit"] {
   background: var(--primary);
-  color: #ffffff;
+  color: var(--primary-foreground);
 }
 
 .seg-btn.active[data-type="withdraw"] {
@@ -634,7 +642,7 @@ input:focus, select:focus {
 
 .btn-primary {
   background: var(--primary);
-  color: #ffffff;
+  color: var(--primary-foreground);
 }
 
 .btn-primary:hover {
@@ -1794,7 +1802,6 @@ code {
         <section class="card quick-action-card" aria-label="บันทึกรายการฝาก-ถอน">
           <div class="section-header-inline">
             <h2 class="section-title">บันทึกรายการฝาก-ถอน</h2>
-            <span class="hint-text">เลือกรายการและระบุจำนวนเงินเพื่ออัปเดตยอดทันที</span>
           </div>
 
           <form id="quickTxForm" class="quick-form">
@@ -1814,7 +1821,7 @@ code {
 
             <div class="form-group">
               <label for="quickAmountInput">จำนวนเงิน (บาท)</label>
-              <input id="quickAmountInput" type="number" min="1" step="any" placeholder="0.00" required />
+              <input id="quickAmountInput" type="number" min="1" step="any" required />
               <div class="quick-chips" aria-label="ยอดเงินด่วน">
                 <button type="button" class="chip-btn" data-amount="100">+100</button>
                 <button type="button" class="chip-btn" data-amount="500">+500</button>
@@ -1830,7 +1837,7 @@ code {
 
             <div class="form-group quick-note-group">
               <label for="quickNoteInput">บันทึกช่วยจำ (ไม่บังคับ)</label>
-              <input id="quickNoteInput" type="text" maxlength="100" placeholder="เช่น ออมรายเดือน, โบนัส" />
+              <input id="quickNoteInput" type="text" maxlength="100" />
             </div>
 
             <div class="form-group quick-submit-group">
@@ -1845,7 +1852,6 @@ code {
             <div class="section-header-inline">
               <div>
                 <h2 class="section-title">สถิติการออมรายเดือน (6 เดือนล่าสุด)</h2>
-                <p class="section-desc">กดที่แท่งเดือนเพื่อดูรายการเคลื่อนไหวของเดือนนั้น</p>
               </div>
             </div>
             <div class="chart-container" id="monthlyChartContainer"></div>
@@ -1855,7 +1861,6 @@ code {
             <div class="section-header-inline">
               <div>
                 <h2 class="section-title">สัดส่วนเงินออมแต่ละบัญชี</h2>
-                <p class="section-desc">กดที่กราฟหรือชื่อบัญชีเพื่อเปิดดูข้อมูลบัญชีนั้น</p>
               </div>
             </div>
             <div class="allocation-layout" id="allocationChartContainer"></div>
@@ -1868,7 +1873,6 @@ code {
             <div class="section-header-inline">
               <div>
                 <h2 class="section-title">ภาพรวมบัญชีเงินออม</h2>
-                <p class="section-desc">กดที่รายการเพื่อเปิดดูและจัดการบัญชีนั้น</p>
               </div>
               <button type="button" class="btn btn-ghost btn-sm" id="dashGoAccountsBtn">ดูทั้งหมด</button>
             </div>
@@ -1879,7 +1883,6 @@ code {
             <div class="section-header-inline">
               <div>
                 <h2 class="section-title">รายการล่าสุดที่มีผลกับเงินออม</h2>
-                <p class="section-desc">กดที่รายการเพื่อเปิดดูบัญชีที่เกี่ยวข้อง</p>
               </div>
               <button type="button" class="btn btn-ghost btn-sm" id="dashGoHistoryBtn">ดูประวัติทั้งหมด</button>
             </div>
@@ -1896,7 +1899,6 @@ code {
           <div class="section-header">
             <div>
               <h2 class="section-title">การ์ดออมเงินของแต่ละบัญชี</h2>
-              <p class="section-desc">จัดการบัญชีออมเงินทั้งแบบกำหนดเป้าหมายและแบบออมสะสมต่อเนื่อง พร้อมเลือกสติกเกอร์ประจำบัญชี</p>
             </div>
             <button id="addGoalBtn" class="btn btn-primary" type="button">+ เพิ่มบัญชี / เป้าหมายใหม่</button>
           </div>
@@ -1910,7 +1912,6 @@ code {
               </svg>
             </div>
             <h3>ยังไม่มีบัญชีหรือกระปุกออมเงิน</h3>
-            <p>สร้างบัญชีออมเงินรายการแรกของคุณ เช่น บัญชีออมสะสมทั่วไป เงินสำรองฉุกเฉิน หรือเป้าหมายส่วนตัว</p>
             <button id="emptyAddGoalBtn" class="btn btn-primary" type="button">+ สร้างรายการแรก</button>
           </div>
         </section>
@@ -1924,7 +1925,6 @@ code {
           <div class="section-header history-header">
             <div>
               <h2 class="section-title">ประวัติรายการเคลื่อนไหวทั้งหมด</h2>
-              <p class="section-desc">ตรวจสอบและกรองประวัติการฝาก-ถอนเงินย้อนหลัง (กดที่ชื่อบัญชีเพื่อเปิดดูการ์ดบัญชี)</p>
             </div>
 
             <div class="history-filters">
@@ -2014,7 +2014,7 @@ code {
         <div class="form-row-2">
           <div class="form-group">
             <label for="goalNameInput">ชื่อบัญชี / ชื่อเป้าหมาย</label>
-            <input id="goalNameInput" type="text" maxlength="60" placeholder="เช่น เงินสำรองฉุกเฉิน" required />
+            <input id="goalNameInput" type="text" maxlength="60" required />
           </div>
 
           <div class="form-group">
@@ -2033,7 +2033,7 @@ code {
         <div class="form-row-2">
           <div class="form-group">
             <label for="goalTargetInput">ยอดเป้าหมาย (บาท) <span class="label-opt">ไม่บังคับ</span></label>
-            <input id="goalTargetInput" type="number" min="0" step="any" placeholder="เว้นว่างได้ หากไม่กำหนดเป้า" />
+            <input id="goalTargetInput" type="number" min="0" step="any" />
           </div>
 
           <div class="form-group">
@@ -2045,7 +2045,7 @@ code {
         <div class="form-row-2">
           <div class="form-group">
             <label for="goalTickerInput">หุ้นสหรัฐ (Ticker) <span class="label-opt">ไม่บังคับ</span></label>
-            <input id="goalTickerInput" type="text" maxlength="10" autocapitalize="characters" placeholder="เช่น AAPL, NVDA, VOO" />
+            <input id="goalTickerInput" type="text" maxlength="10" autocapitalize="characters" />
           </div>
           <div class="form-group" id="goalInitialSharesGroup">
             <label for="goalInitialSharesInput" id="goalSharesLabel">จำนวนหุ้นตั้งต้น</label>
@@ -2081,13 +2081,12 @@ code {
 
         <div class="form-group hidden" id="goalTxSharesGroup">
           <label for="goalTxShares" id="goalTxSharesLabel">จำนวนหุ้น</label>
-          <input id="goalTxShares" type="number" min="0" step="any" placeholder="0.0000" />
-          <div class="hint-text" id="goalTxSharesHint"></div>
+          <input id="goalTxShares" type="number" min="0" step="any" />
         </div>
 
         <div class="form-group">
           <label for="goalTxAmount" id="goalTxAmountLabel">จำนวนเงิน (บาท)</label>
-          <input id="goalTxAmount" type="number" min="1" step="any" placeholder="0.00" required />
+          <input id="goalTxAmount" type="number" min="1" step="any" required />
         </div>
 
         <div class="form-group">
@@ -2097,7 +2096,7 @@ code {
 
         <div class="form-group">
           <label for="goalTxNote">บันทึกช่วยจำ (ไม่บังคับ)</label>
-          <input id="goalTxNote" type="text" maxlength="100" placeholder="เช่น ออมประจำสัปดาห์" />
+          <input id="goalTxNote" type="text" maxlength="100" />
         </div>
 
         <div class="modal-footer">
@@ -2118,12 +2117,9 @@ code {
       <div class="modal-body">
         <div class="settings-section">
           <h4>1. เชื่อมต่อ Google Sheets (Apps Script Web App)</h4>
-          <p class="hint-text">
-            วาง URL ที่ได้จากการ Deploy ไฟล์ <code>google-apps-script.gs</code> เพื่อซิงค์ข้อมูลขึ้น Google Sheets อัตโนมัติ (ดูรายละเอียดในไฟล์ <code>คู่มือเชื่อมต่อ_Google_Sheets.md</code>)
-          </p>
           <div class="form-group">
             <label for="gasUrlInput">Google Apps Script Web App URL</label>
-            <input id="gasUrlInput" type="url" placeholder="https://script.google.com/macros/s/AKfycbwJXPbQ0bzije7q9oeumAmxTRPi9MLoywZzxpY_CvnWoJ36zQ_tdGLo2o1DfLpOqKa4-Q/exec" />
+            <input id="gasUrlInput" type="url" />
           </div>
           <div class="btn-row">
             <button id="saveGasUrlBtn" class="btn btn-primary" type="button">บันทึกและทดสอบเชื่อมต่อ</button>
@@ -2150,7 +2146,6 @@ code {
 
         <div class="settings-section">
           <h4>3. จัดการข้อมูลเริ่มต้น</h4>
-          <p class="hint-text">โหลดข้อมูลตัวอย่างเพื่อทดสอบระบบ หรือล้างข้อมูลที่เก็บไว้ในเบราว์เซอร์</p>
           <div class="btn-row">
             <button id="loadDemoBtn" class="btn btn-ghost" type="button">โหลดข้อมูลตัวอย่าง</button>
             <button id="clearAllLocalBtn" class="btn btn-danger-ghost" type="button">ล้างข้อมูลในเครื่อง</button>
@@ -2519,12 +2514,19 @@ code {
     const priceTxt = q
       ? ` • $${q.price.toFixed(2)} <span class="${cls(q.changePct)}">(${sign(q.changePct)}${Math.abs(q.changePct).toFixed(2)}% วันนี้)</span>`
       : "";
+    const quoteStatus = !state.gasUrl
+      ? ""
+      : state.quoteError
+        ? `<span class="pl-down">โหลดราคาไม่สำเร็จ: ${escapeHtml(state.quoteError)}</span> <a href="#" data-retry-quotes style="color:var(--primary)">ลองใหม่</a>`
+        : state.quoteLoading
+          ? "กำลังโหลดราคา..."
+          : `<a href="#" data-retry-quotes style="color:var(--primary)">ดึงราคา</a>`;
     const plRow = p
       ? `<div class="stock-row">
            <span>ต้นทุน ${formatBaht(p.cost)}</span>
            <span class="stock-pl ${cls(p.pl)}">${p.pl >= 0 ? "กำไร" : "ขาดทุน"} ${fmtSigned(p.pl)} (${sign(p.pct)}${Math.abs(p.pct).toFixed(2)}%)</span>
          </div>`
-      : `<div class="stock-row"><span>ต้นทุน ${formatBaht(g.currentAmount)}</span><span>${!state.gasUrl ? "ต้องเชื่อม Google Sheets เพื่อดึงราคา" : state.quoteError ? `<span class="pl-down">โหลดราคาไม่สำเร็จ: ${escapeHtml(state.quoteError)}</span> <a href="#" data-retry-quotes style="color:var(--primary)">ลองใหม่</a>` : state.quoteLoading ? "กำลังโหลดราคา..." : `<a href="#" data-retry-quotes style="color:var(--primary)">ดึงราคา</a>`}</span></div>`;
+      : `<div class="stock-row"><span>ต้นทุน ${formatBaht(g.currentAmount)}</span>${quoteStatus ? `<span>${quoteStatus}</span>` : ""}</div>`;
     const asOf = q && q.at ? `<div class="stock-asof">ราคา ณ ${new Date(q.at).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })} • 1 USD = ${q.fx.toFixed(2)} บาท</div>` : "";
     return `<div class="stock-box">
       <div class="stock-row"><span><span class="stock-tick">${escapeHtml(String(g.ticker).toUpperCase())}</span> • ${fmtShares(g.shares)} หุ้น${priceTxt}</span></div>
@@ -3213,9 +3215,7 @@ code {
             if (isDone) {
               noteBoxHtml = `<div class="goal-note-box"><strong>บรรลุเป้าหมายแล้ว</strong> (กำหนดเดิม ${formatDateThai(goal.deadline)})</div>`;
             } else if (days > 0) {
-              const perDay = Math.ceil(remaining / days);
-              const perMonth = Math.ceil(remaining / Math.max(1, days / 30));
-              noteBoxHtml = `<div class="goal-note-box">เหลือ <strong>${days} วัน</strong> • ควรออมประมาณ <strong>${formatBaht(perDay)}/วัน</strong> (${formatBaht(perMonth)}/เดือน)</div>`;
+              noteBoxHtml = `<div class="goal-note-box">เหลือ <strong>${days} วัน</strong></div>`;
             } else if (days === 0) {
               noteBoxHtml = `<div class="goal-note-box">ครบกำหนดวันนี้ • คงเหลืออีก <strong>${formatBaht(remaining)}</strong></div>`;
             } else {
@@ -3625,8 +3625,6 @@ code {
           <span>${remaining <= 0 ? "บรรลุเป้าหมายแล้ว" : `ขาดอีก ${formatBaht(remaining)}`}</span>
         </div>
       `;
-    } else {
-      progressHtml = `<div class="hint-text">บัญชีออมสะสมต่อเนื่อง (ไม่กำหนดเป้าหมายยอดเงิน)</div>`;
     }
 
     $("detailSummaryBox").innerHTML = `
@@ -3725,18 +3723,13 @@ code {
     $("goalTxAmount").readOnly = false;
     $("goalTxAmountLabel").textContent = "จำนวนเงิน (บาท)";
     if (stock) {
-      const q = getQuote(goal);
       if (type === "deposit") {
         $("goalTxSharesLabel").textContent = "จำนวนหุ้นที่ได้รับ";
         $("goalTxAmountLabel").textContent = "จำนวนเงินที่ซื้อ (บาท)";
-        $("goalTxSharesHint").textContent = q
-          ? `เว้นว่างได้ ระบบจะคำนวณจากราคาปัจจุบัน ($${q.price.toFixed(2)} × ${q.fx.toFixed(2)})`
-          : "กรุณากรอกจำนวนหุ้นที่ได้รับ (ยังไม่มีราคาปัจจุบัน)";
       } else {
         $("goalTxSharesLabel").textContent = "จำนวนหุ้นที่ขาย";
         $("goalTxAmountLabel").textContent = "ต้นทุนที่ตัดออก (บาท) — คำนวณอัตโนมัติ";
         $("goalTxAmount").readOnly = true;
-        $("goalTxSharesHint").textContent = `ขายได้สูงสุด ${fmtShares(goal.shares)} หุ้น • ตัดต้นทุนตามสัดส่วน`;
       }
     }
     $("goalTxAmount").value = "";
