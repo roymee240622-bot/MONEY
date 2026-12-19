@@ -49,6 +49,19 @@
 }
 
 @media (hover: none) and (pointer: coarse) {
+  body,
+  body * {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  input,
+  textarea,
+  [contenteditable="true"] {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
   .status-pill:hover,
   .btn-header:hover,
   .nav-tab:hover,
@@ -66,6 +79,47 @@
     transform: none !important;
     box-shadow: none !important;
   }
+}
+
+.app-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--bank-navy), var(--bank-blue));
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+
+.app-splash.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.app-splash-logo {
+  width: 76px;
+  height: 76px;
+  animation: splash-pulse 1.4s ease-in-out infinite;
+}
+
+.app-splash-logo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes splash-pulse {
+  0%, 100% { opacity: 0.72; transform: scale(0.96); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-splash-logo { animation: none; }
 }
 
 :root {
@@ -1594,6 +1648,16 @@ code {
   </style>
 </head>
 <body>
+  <div class="app-splash" id="appSplash" role="status" aria-label="กำลังโหลดข้อมูล">
+    <div class="app-splash-logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2L3 7v2h18V7l-9-5z" />
+        <path d="M5 11v7M9 11v7M15 11v7M19 11v7" />
+        <path d="M3 20h18" />
+      </svg>
+    </div>
+  </div>
+
   <!-- Corporate Banking Header -->
   <header class="bank-header">
     <div class="bank-header-inner">
@@ -2659,9 +2723,19 @@ code {
     setSyncStatus("syncing");
     try {
       const sep = state.gasUrl.includes("?") ? "&" : "?";
-      const res = await fetch(`${state.gasUrl}${sep}action=getAll&t=${Date.now()}`, { method: "GET" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 20000);
+      let data;
+      try {
+        const res = await fetch(`${state.gasUrl}${sep}action=getAll&t=${Date.now()}`, {
+          method: "GET",
+          signal: ctrl.signal
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        data = await res.json();
+      } finally {
+        clearTimeout(timer);
+      }
       if (!data.ok) throw new Error(data.error || "Unknown error");
       setSyncStatus("connected");
       return data;
@@ -2675,13 +2749,21 @@ code {
     if (!state.gasUrl) return null;
     setSyncStatus("syncing");
     try {
-      const res = await fetch(state.gasUrl, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload)
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 20000);
+      let data;
+      try {
+        const res = await fetch(state.gasUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload),
+          signal: ctrl.signal
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        data = await res.json();
+      } finally {
+        clearTimeout(timer);
+      }
       if (!data.ok) throw new Error(data.error || "Unknown error");
       setSyncStatus("connected");
       return data;
@@ -3980,7 +4062,7 @@ code {
     );
   }
 
-  function init() {
+  async function init() {
     lockMobileZoom();
     loadLocal();
     applyTheme();
@@ -3996,10 +4078,15 @@ code {
     });
 
     if (state.gasUrl) {
-      syncFromSheet({ silent: true });
+      try {
+        await syncFromSheet({ silent: true });
+      } finally {
+        $("appSplash").classList.add("is-hidden");
+      }
       setInterval(fetchQuotes, 5 * 60 * 1000);
     } else {
       setSyncStatus("local");
+      $("appSplash").classList.add("is-hidden");
     }
   }
 
