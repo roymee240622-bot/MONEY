@@ -49,52 +49,6 @@
   box-shadow: none !important;
 }
 
-@media (hover: none) and (pointer: coarse) {
-  body,
-  body * {
-    user-select: none;
-    -webkit-user-select: none;
-  }
-
-  input,
-  textarea,
-  [contenteditable="true"] {
-    user-select: text;
-    -webkit-user-select: text;
-  }
-
-  .status-pill:hover,
-  .btn-header:hover,
-  .nav-tab:hover,
-  .summary-clickable:hover,
-  .chip-btn:hover,
-  .sticker-option:hover,
-  .btn-primary:hover,
-  .btn-ghost:hover,
-  .btn-danger-ghost:hover,
-  .icon-btn:hover,
-  .legend-item:hover,
-  .dash-row:hover,
-  .tx-account-link:hover {
-    background: inherit;
-    transform: none !important;
-    box-shadow: none !important;
-  }
-
-  .summary-clickable:hover,
-  .dash-row:hover {
-    border-color: var(--border);
-  }
-
-  .summary-hero.summary-clickable:hover {
-    border-top-color: var(--primary);
-  }
-
-  .goal-identity:hover .goal-name {
-    color: var(--text);
-  }
-}
-
 .app-splash {
   position: fixed;
   inset: 0;
@@ -1658,7 +1612,53 @@ code {
   .tx-account-link { max-width: 100%; text-align: left; }
   .tx-account-link span:last-child { overflow-wrap: anywhere; }
 }
-    
+
+@media (hover: none) and (pointer: coarse) {
+  body,
+  body * {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  input,
+  textarea,
+  [contenteditable="true"] {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  .status-pill:hover,
+  .btn-header:hover,
+  .nav-tab:hover,
+  .summary-clickable:hover,
+  .chip-btn:hover,
+  .sticker-option:hover,
+  .btn-primary:hover,
+  .btn-ghost:hover,
+  .btn-danger-ghost:hover,
+  .icon-btn:hover,
+  .legend-item:hover,
+  .dash-row:hover,
+  .tx-account-link:hover {
+    background: inherit;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+
+  .summary-clickable:hover,
+  .dash-row:hover {
+    border-color: var(--border);
+  }
+
+  .summary-hero.summary-clickable:hover {
+    border-top-color: var(--primary);
+  }
+
+  .goal-identity:hover .goal-name {
+    color: var(--text);
+  }
+}
+
   </style>
 </head>
 <body>
